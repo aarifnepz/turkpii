@@ -41,11 +41,10 @@ dev = ["pytest>=7", "pytest-cov>=4", "ruff>=0.5", "mypy>=1.8", "build>=1.0"]
 [project.scripts]
 turkpii = "turkpii.cli:main"
 
-# Fill these in once the GitHub repository exists:
-# [project.urls]
-# Homepage = "https://github.com/<user>/turkpii"
-# Issues = "https://github.com/<user>/turkpii/issues"
-# Changelog = "https://github.com/<user>/turkpii/blob/main/CHANGELOG.md"
+[project.urls]
+Homepage = "https://github.com/aarifnepz/turkpii"
+Issues = "https://github.com/aarifnepz/turkpii/issues"
+Changelog = "https://github.com/aarifnepz/turkpii/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/turkpii"]

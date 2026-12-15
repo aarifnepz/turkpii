@@ -231,7 +231,7 @@ turkpii input.txt --allow-domain example.edu.tr --phone-kinds mobile --tckn-chec
 ## Development
 
 ```bash
-git clone <repo-url> && cd turkpii
+git clone https://github.com/aarifnepz/turkpii.git && cd turkpii
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest                 # unit tests + doctests
