@@ -9,7 +9,7 @@ description = "Find and mask personal data in Turkish text: names (NER), T.C. Ki
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Mahammad Aarif Ansari" }]
 keywords = [
     "pii", "anonymization", "anonymizer", "kvkk", "gdpr", "turkish", "türkçe",
@@ -23,7 +23,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
