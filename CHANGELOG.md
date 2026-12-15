@@ -20,4 +20,9 @@ All notable changes to this project are documented here. The format follows
 - `deanonymize()` to restore values from a pseudonym or hash mapping.
 - Standalone validators: `is_valid_tckn`, `is_valid_tr_iban`, `is_valid_iban`,
   `is_valid_tr_phone`.
-- `turkpii` command line tool.
+- `Allowlist` for public contact details (e-mails, whole domains, phones in
+  any format, other exact values) that should never be masked.
+- `tckn_check="lenient"` (first digit not 0, last digit even) to also mask
+  mistyped TCKNs, and `phone_kinds` to mask only mobile numbers, for example.
+- `turkpii` command line tool, with `--allow-*`, `--phone-kinds` and
+  `--tckn-check` options.

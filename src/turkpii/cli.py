@@ -8,6 +8,7 @@ import sys
 from typing import List, Optional, Sequence
 
 from . import __version__
+from .allowlist import Allowlist
 from .anonymizer import Anonymizer
 from .detectors.names import MissingDependencyError
 from .entities import EntityType
@@ -18,6 +19,7 @@ EPILOG = """examples:
   turkpii input.txt -o output.txt --style pseudonym
   turkpii input.txt --only TCKN,IBAN --style partial
   turkpii input.txt --detect          # list what was found as JSON
+  turkpii input.txt --allow-domain example.edu.tr --phone-kinds mobile
 """
 
 
@@ -58,6 +60,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=None, help="Hugging Face model id for --names ner")
     parser.add_argument("--salt", default=None, help="secret key for --style hash (stable hashes across runs)")
     parser.add_argument("--no-validate", action="store_true", help="also mask numbers that fail checksum checks")
+    parser.add_argument(
+        "--tckn-check",
+        choices=["checksum", "lenient", "none"],
+        default=None,
+        help="how strictly to check TCKNs (default: checksum; lenient = last digit even, catches typos)",
+    )
+    parser.add_argument(
+        "--phone-kinds",
+        type=lambda v: [p.strip() for p in v.split(",") if p.strip()],
+        metavar="KINDS",
+        help="comma separated phone kinds to mask: mobile,landline,special (default: all)",
+    )
+    parser.add_argument("--allow-email", action="append", default=[], metavar="ADDR", help="never mask this address")
+    parser.add_argument(
+        "--allow-domain",
+        action="append",
+        default=[],
+        metavar="DOMAIN",
+        help="never mask addresses at this domain or its subdomains",
+    )
+    parser.add_argument("--allow-phone", action="append", default=[], metavar="NUMBER", help="never mask this number")
     parser.add_argument("--json", action="store_true", help="print text, entities and mapping as JSON")
     parser.add_argument("--detect", action="store_true", help="only list the entities found, as JSON")
     parser.add_argument("--encoding", default="utf-8", help="file encoding (default: utf-8)")
@@ -78,6 +101,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             names=args.names,
             ner_model=args.model,
             validate=not args.no_validate,
+            tckn_check=args.tckn_check,
+            phone_kinds=args.phone_kinds,
+            allowlist=Allowlist(emails=args.allow_email, domains=args.allow_domain, phones=args.allow_phone),
             salt=args.salt,
         )
     except (MissingDependencyError, ValueError) as exc:

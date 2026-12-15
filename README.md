@@ -110,11 +110,44 @@ Anonymizer(
     ner_model=None,               # any Hugging Face token-classification model id
     device=None,                  # e.g. 0 for the first GPU
     validate=True,                # False also masks numbers that fail checksums (typos)
+    tckn_check="checksum",        # checksum | lenient (last digit even) | none
+    phone_kinds=None,             # e.g. ["mobile"] to leave landlines alone
+    allowlist=None,               # public contact details to keep, see below
     salt=None,                    # secret for style="hash"
     mask_char="*",                # for redact / partial
     detectors=[],                 # your own detectors
 )
 ```
+
+### Keep public contact details: allowlist
+
+A chatbot or help desk often has to show the institution's own e-mail and phone
+numbers while hiding the user's. Put them in an allowlist:
+
+```python
+from turkpii import Allowlist, Anonymizer
+
+allow = Allowlist(
+    domains=["example.edu.tr"],          # also covers bim.example.edu.tr
+    emails=["destek@partner.example.com"],
+    phones=["0212 000 00 00"],           # any format: +90 (212) 000-00-00 matches too
+    values=["Ahmet Yılmaz"],             # anything else, e.g. a public spokesperson
+)
+anon = Anonymizer(allowlist=allow)
+anon.anonymize("Yazın: bilgi@example.edu.tr, öğrenci: ali@mail.example.com").text
+# 'Yazın: bilgi@example.edu.tr, öğrenci: [EPOSTA]'
+```
+
+A dict with the same keys works too (handy when the list comes from a database
+or a JSON file): `Anonymizer(allowlist={"domains": ["example.edu.tr"]})`.
+
+### Lenient TCKN check and phone kinds
+
+- `tckn_check="lenient"` masks any 11-digit number that starts with 1-9 and ends
+  with an even digit. Every real TCKN passes, and so do most mistyped ones, so
+  use it when a missed typo is worse than an extra mask.
+- `phone_kinds=["mobile"]` masks mobile numbers only, which keeps switchboard
+  and office numbers readable. Kinds: `mobile`, `landline`, `special` (850/800).
 
 ### Name detection modes
 
@@ -162,11 +195,13 @@ You can also pass your own NER pipeline (for example one you already loaded) wit
 The checksum functions work on their own, for example for form validation:
 
 ```python
-from turkpii import is_valid_tckn, is_valid_tr_iban, is_valid_iban, is_valid_tr_phone
+from turkpii import is_valid_tckn, is_valid_tr_iban, is_valid_iban, is_valid_tr_phone, tr_phone_kind, is_plausible_tckn
 
 is_valid_tckn("10000000146")                        # True
 is_valid_tr_iban("TR05 0009 9000 0000 0000 0000 01")  # True
 is_valid_tr_phone("+90 532 000 00 00")              # True
+tr_phone_kind("0212 000 00 00")                     # 'landline'
+is_plausible_tckn("10000000148")                    # True (lenient check)
 ```
 
 ## Command line
@@ -180,6 +215,7 @@ turkpii input.txt --only TCKN,IBAN --style partial
 turkpii input.txt --names gazetteer --labels en
 turkpii input.txt --json          # text + entities + mapping
 turkpii input.txt --detect        # only list what was found
+turkpii input.txt --allow-domain example.edu.tr --phone-kinds mobile --tckn-check lenient
 ```
 
 `python -m turkpii` works too. Run `turkpii --help` for all options.
@@ -252,6 +288,8 @@ deanonymize(sonuc.text, sonuc.mapping)  # orijinal metin geri gelir
 - **IBAN**: `TR` ile başlayan 26 karakterlik IBAN'lar, mod-97 doğrulamasıyla.
 
 ### Maskeleme biçimleri
+
+Kurumun herkese açık e-posta ve telefonlarını maskelememek için `Allowlist(domains=["example.edu.tr"], phones=["0212 000 00 00"])` kullanın. Yazım hatalı TC numaralarını da yakalamak için `tckn_check="lenient"`, yalnızca cep telefonlarını maskelemek için `phone_kinds=["mobile"]` seçeneği vardır.
 
 `tag` (`[AD]`), `pseudonym` (`[AD_1]`, tutarlı ve geri alınabilir), `hash` (anahtarlı HMAC), `redact` (`*****`) ve `partial` (`*********46`). `labels="en"` ile İngilizce etiketler (`[NAME]`, `[PHONE]`) kullanılabilir.
 

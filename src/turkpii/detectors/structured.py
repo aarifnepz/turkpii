@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import re
-from typing import List
+from typing import Iterable, List, Optional
 
 from ..entities import Entity, EntityType
-from ..validators import is_valid_tckn, is_valid_tr_iban, is_valid_tr_phone
+from ..validators import is_plausible_tckn, is_valid_tckn, is_valid_tr_iban, tr_phone_kind
 from .base import RegexDetector
 
 # 11 digits, first digit 1-9. Also accepts the 3-3-3-2 grouping some forms use.
@@ -39,22 +39,54 @@ EMAIL_PATTERN = re.compile(r"(?<![\w.%+-])[\w%+-]+(?:\.[\w%+-]+)*@(?:[\w-]+\.)+[
 IBAN_PATTERN = re.compile(r"(?<![\w])[Tt][Rr][ -]?\d{2}(?:[ -]?\d){22}(?!\d)")
 
 
-class TCKNDetector(RegexDetector):
-    """Finds T.C. Kimlik numbers and keeps only those with a valid checksum."""
+TCKN_CHECKS = ("checksum", "lenient", "none")
+PHONE_KINDS = ("mobile", "landline", "special")
 
-    def __init__(self, *, validate: bool = True) -> None:
-        super().__init__(EntityType.TCKN, TCKN_PATTERN, is_valid_tckn, validate=validate)
+
+class TCKNDetector(RegexDetector):
+    """Finds T.C. Kimlik numbers.
+
+    ``check`` decides which 11-digit numbers count:
+
+    * ``"checksum"`` (default): the official 10th and 11th digit rules.
+    * ``"lenient"``: first digit not 0 and last digit even. Catches mistyped
+      numbers too, at the cost of more false positives.
+    * ``"none"``: any 11 digits that do not start with 0.
+    """
+
+    def __init__(self, *, validate: bool = True, check: Optional[str] = None) -> None:
+        if check is None:
+            check = "checksum" if validate else "none"
+        if check not in TCKN_CHECKS:
+            raise ValueError(f"Unknown TCKN check {check!r}. Use one of: {', '.join(TCKN_CHECKS)}")
+        self.check = check
+        validator = {"checksum": is_valid_tckn, "lenient": is_plausible_tckn, "none": None}[check]
+        super().__init__(EntityType.TCKN, TCKN_PATTERN, validator, validate=check != "none")
 
 
 class PhoneDetector(RegexDetector):
     """Finds Turkish mobile, landline, 850 and 800 numbers.
 
     With ``validate=True`` the area code must be a real Turkish mobile prefix
-    or province code.
+    or province code. ``kinds`` limits which numbers are masked, e.g.
+    ``kinds=["mobile"]`` leaves landlines such as a public switchboard alone.
     """
 
-    def __init__(self, *, validate: bool = True) -> None:
-        super().__init__(EntityType.PHONE, PHONE_PATTERN, is_valid_tr_phone, validate=validate)
+    def __init__(self, *, validate: bool = True, kinds: Optional[Iterable[str]] = None) -> None:
+        self.kinds = frozenset(PHONE_KINDS if kinds is None else (k.strip().lower() for k in kinds))
+        unknown = self.kinds - set(PHONE_KINDS)
+        if unknown:
+            raise ValueError(f"Unknown phone kind(s) {sorted(unknown)}. Use: {', '.join(PHONE_KINDS)}")
+        restricted = self.kinds != frozenset(PHONE_KINDS)
+
+        def check(value: str) -> bool:
+            kind = tr_phone_kind(value)
+            if kind is None:
+                return not validate
+            return kind in self.kinds
+
+        # Kind filtering needs the validator even when validate=False.
+        super().__init__(EntityType.PHONE, PHONE_PATTERN, check, validate=validate or restricted)
 
     def detect(self, text: str) -> List[Entity]:
         entities = super().detect(text)

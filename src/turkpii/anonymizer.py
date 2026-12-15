@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Union
 
+from .allowlist import AllowlistLike, as_allowlist
 from .detectors.names import NameMode, build_name_detector
 from .detectors.structured import EmailDetector, IBANDetector, PhoneDetector, TCKNDetector
 from .entities import Entity, EntityType, parse_types, resolve_overlaps
@@ -63,6 +64,17 @@ class Anonymizer:
         When ``True`` (default) TCKNs, IBANs and phone numbers must pass their
         checksum or area-code checks. Set ``False`` to also mask numbers that
         only look right (useful for typo-ridden data).
+    tckn_check:
+        ``"checksum"`` (official rules), ``"lenient"`` (first digit not 0,
+        last digit even, so typos are masked too) or ``"none"``. Default:
+        ``"checksum"``, or ``"none"`` when ``validate=False``.
+    phone_kinds:
+        Which phone numbers to mask: any of ``"mobile"``, ``"landline"``,
+        ``"special"`` (850/800). Default: all.
+    allowlist:
+        Values to leave in the text, such as public contact details. An
+        :class:`turkpii.Allowlist` or a dict with ``emails``, ``domains``,
+        ``phones`` and ``values`` lists.
     salt:
         Secret key for the ``hash`` style. Without it a random key is created
         per instance, so hashes are not stable across runs.
@@ -84,6 +96,9 @@ class Anonymizer:
         ner_model: Optional[str] = None,
         device: Any = None,
         validate: bool = True,
+        tckn_check: Optional[str] = None,
+        phone_kinds: Optional[Iterable[str]] = None,
+        allowlist: AllowlistLike = None,
         salt: Union[str, bytes, None] = None,
         mask_char: str = "*",
         detectors: Sequence[Any] = (),
@@ -93,14 +108,15 @@ class Anonymizer:
             wanted = wanted - parse_types(exclude)
         self.entity_types = wanted
         self.masker = Masker(style, labels=labels, salt=salt, mask_char=mask_char)
+        self.allowlist = as_allowlist(allowlist)
 
         self.detectors: List[Any] = []
         if EntityType.IBAN in wanted:
             self.detectors.append(IBANDetector(validate=validate))
         if EntityType.TCKN in wanted:
-            self.detectors.append(TCKNDetector(validate=validate))
+            self.detectors.append(TCKNDetector(validate=validate, check=tckn_check))
         if EntityType.PHONE in wanted:
-            self.detectors.append(PhoneDetector(validate=validate))
+            self.detectors.append(PhoneDetector(validate=validate, kinds=phone_kinds))
         if EntityType.EMAIL in wanted:
             self.detectors.append(EmailDetector(validate=validate))
         if EntityType.PERSON in wanted:
@@ -110,11 +126,17 @@ class Anonymizer:
         self.detectors.extend(detectors)
 
     def detect(self, text: str) -> List[Entity]:
-        """Return the entities in ``text`` (overlaps resolved, sorted by position)."""
+        """Return the entities in ``text`` (overlaps resolved, sorted by position).
+
+        Allowlisted values are left out.
+        """
         found: List[Entity] = []
         for det in self.detectors:
             found.extend(det.detect(text))
-        return resolve_overlaps(found)
+        resolved = resolve_overlaps(found)
+        if self.allowlist is not None:
+            resolved = [e for e in resolved if not self.allowlist.allows(e)]
+        return resolved
 
     def anonymize(self, text: str) -> AnonymizationResult:
         """Mask every entity in ``text``."""

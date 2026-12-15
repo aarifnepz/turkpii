@@ -15,12 +15,14 @@ __all__ = [
     "MOBILE_PREFIXES",
     "SPECIAL_PREFIXES",
     "iban_check_digits",
+    "is_plausible_tckn",
     "is_valid_iban",
     "is_valid_tckn",
     "is_valid_tr_iban",
     "is_valid_tr_phone",
     "normalize_tr_phone",
     "tckn_check_digits",
+    "tr_phone_kind",
 ]
 
 
@@ -62,6 +64,22 @@ def is_valid_tckn(value: str) -> bool:
     if len(compact) != 11 or not compact.isdigit() or compact[0] == "0":
         return False
     return compact[9:] == tckn_check_digits(compact[:9])
+
+
+def is_plausible_tckn(value: str) -> bool:
+    """Looser TCKN check: 11 digits, first digit not 0, last digit even.
+
+    Every real TCKN passes this, and so do most mistyped ones, because the
+    check digits are not verified. Use it when catching a typo matters more
+    than avoiding false positives.
+
+    >>> is_plausible_tckn("10000000148")
+    True
+    >>> is_plausible_tckn("10000000147")
+    False
+    """
+    compact = "".join(value.split())
+    return len(compact) == 11 and compact.isdigit() and compact[0] != "0" and compact[-1] in "02468"
 
 
 # --------------------------------------------------------------------------
@@ -266,10 +284,25 @@ def normalize_tr_phone(value: str) -> str | None:
     return digits
 
 
-def is_valid_tr_phone(value: str) -> bool:
-    """Check that ``value`` is a plausible Turkish mobile or landline number."""
+def tr_phone_kind(value: str) -> str | None:
+    """Return ``"mobile"``, ``"landline"``, ``"special"`` (850/800) or ``None``.
+
+    >>> tr_phone_kind("0532 000 00 00"), tr_phone_kind("0212 000 00 00"), tr_phone_kind("0850 000 00 00")
+    ('mobile', 'landline', 'special')
+    """
     national = normalize_tr_phone(value)
     if national is None:
-        return False
+        return None
     prefix = national[:3]
-    return prefix in MOBILE_PREFIXES or prefix in LANDLINE_AREA_CODES or prefix in SPECIAL_PREFIXES
+    if prefix in MOBILE_PREFIXES:
+        return "mobile"
+    if prefix in LANDLINE_AREA_CODES:
+        return "landline"
+    if prefix in SPECIAL_PREFIXES:
+        return "special"
+    return None
+
+
+def is_valid_tr_phone(value: str) -> bool:
+    """Check that ``value`` is a plausible Turkish mobile or landline number."""
+    return tr_phone_kind(value) is not None
