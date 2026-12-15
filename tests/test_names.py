@@ -1,0 +1,195 @@
+import os
+
+import pytest
+
+from turkpii import EntityType, GazetteerNameDetector, TransformersNameDetector, transformers_available
+from turkpii.detectors.names import CombinedNameDetector, _chunks, build_name_detector
+
+
+def names(text, **kwargs):
+    return [e.text for e in GazetteerNameDetector(**kwargs).detect(text)]
+
+
+class TestGazetteer:
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            ("Ahmet Yılmaz toplantıya katıldı.", ["Ahmet Yılmaz"]),
+            ("Bugün Ayşe ile konuştum.", ["Ayşe"]),
+            ("Ayşe Nur Yılmaz-Kaya geldi.", ["Ayşe Nur Yılmaz-Kaya"]),
+            ("Prof. Dr. Ayşe Demir derse girdi.", ["Ayşe Demir"]),
+            ("Doç. Dr. Mehmet Kara", ["Mehmet Kara"]),
+            ("Sayın Korkmaz, başvurunuz alındı.", ["Korkmaz"]),
+            ("SAYIN Korkmaz", ["Korkmaz"]),
+            ("Mehmet Bey ve Korkmaz Hanım geldi.", ["Mehmet", "Korkmaz"]),
+            ("AHMET YILMAZ adına kayıt", ["AHMET YILMAZ"]),
+            ("İsmail Özdemir ve Işıl Çelik", ["İsmail Özdemir"]),
+            ("Can Yücel'in şiiri", ["Can Yücel"]),
+            ("Görüşme Ahmet Yılmaz.", ["Ahmet Yılmaz"]),
+        ],
+    )
+    def test_finds(self, text, expected):
+        assert names(text) == expected
+
+    def test_apostrophe_suffix_kept_out(self):
+        text = "Ahmet'in dosyası Zeynep'e verildi."
+        found = GazetteerNameDetector().detect(text)
+        assert [e.text for e in found] == ["Ahmet", "Zeynep"]
+        assert text[found[0].end] == "'"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Deniz kenarında yürüdük.",  # ambiguous name used as a common word
+            "Can sıkıntısı.",
+            "Umut etmek güzel.",
+            "Ahmet Yesevi Üniversitesi",  # institution
+            "Deniz Kuvvetleri Komutanlığı",
+            "ÖNEMLİ DUYURU",
+            "Müdür Bey geldi.",  # role, not a name
+            "İstanbul Ticaret Üniversitesi",
+            "ahmet yılmaz",  # lowercase is not treated as a name
+        ],
+    )
+    def test_ignores(self, text):
+        assert names(text) == []
+
+    def test_name_stops_before_city(self):
+        assert names("Ali Ankara'ya gitti.") == ["Ali"]
+
+    def test_title_word_not_masked(self):
+        text = "Prof. Dr. Ayşe Demir"
+        ent = GazetteerNameDetector().detect(text)[0]
+        assert text[: ent.start] == "Prof. Dr. "
+
+    def test_extra_names_and_stopwords(self):
+        assert names("Toprak Bulut geldi.") == []
+        assert names("Toprak Bulut geldi.", extra_names=["Toprak"]) == ["Toprak Bulut"]
+        assert names("Ahmet Plaza", extra_stopwords=["plaza"]) == []
+
+    def test_newline_breaks_name(self):
+        assert names("Ahmet\nYılmaz") == ["Ahmet"]
+
+    def test_entity_fields(self):
+        ent = GazetteerNameDetector().detect("Ahmet Yılmaz")[0]
+        assert ent.type is EntityType.PERSON
+        assert ent.source == "gazetteer"
+        assert (ent.start, ent.end) == (0, 12)
+
+
+class FakePipeline:
+    """Stands in for a Hugging Face pipeline so these tests need no model."""
+
+    def __init__(self, targets, label="PER", score=0.99, key="entity_group"):
+        self.targets = targets
+        self.label = label
+        self.score = score
+        self.key = key
+        self.calls = []
+
+    def __call__(self, text):
+        self.calls.append(text)
+        out = []
+        for target in self.targets:
+            idx = text.find(target)
+            while idx != -1:
+                out.append(
+                    {self.key: self.label, "start": idx, "end": idx + len(target), "score": self.score, "word": target}
+                )
+                idx = text.find(target, idx + 1)
+        out.append({self.key: "LOC", "start": 0, "end": 1, "score": 0.99, "word": "x"})
+        return out
+
+
+class TestTransformersDetector:
+    def test_maps_person_entities(self):
+        det = TransformersNameDetector(pipeline=FakePipeline(["Elif Şahin"]))
+        found = det.detect("Toplantıda Elif Şahin vardı.")
+        assert [(e.text, e.source) for e in found] == [("Elif Şahin", "ner")]
+
+    def test_bio_labels(self):
+        det = TransformersNameDetector(pipeline=FakePipeline(["Elif"], label="B-PER", key="entity"))
+        assert [e.text for e in det.detect("Elif geldi")] == ["Elif"]
+
+    def test_score_threshold(self):
+        det = TransformersNameDetector(pipeline=FakePipeline(["Elif"], score=0.3), min_score=0.6)
+        assert det.detect("Elif geldi") == []
+
+    def test_apostrophe_and_subword_fixes(self):
+        class Partial:
+            def __call__(self, text):
+                # Model returns a piece of the word plus the suffix.
+                start = text.index("lif")
+                return [{"entity_group": "PER", "start": start, "end": start + len("lif'in"), "score": 0.9}]
+
+        det = TransformersNameDetector(pipeline=Partial())
+        assert [e.text for e in det.detect("Bu Elif'in kitabı")] == ["Elif"]
+
+    def test_adjacent_pieces_merged(self):
+        det = TransformersNameDetector(pipeline=FakePipeline(["Elif", "Şahin"]))
+        assert [e.text for e in det.detect("Elif Şahin geldi")] == ["Elif Şahin"]
+
+    def test_long_text_is_chunked_with_correct_offsets(self):
+        text = ("Bu bir dolgu cümlesidir. " * 80) + "Sonunda Elif Şahin geldi."
+        fake = FakePipeline(["Elif Şahin"])
+        det = TransformersNameDetector(pipeline=fake, max_chars=300)
+        found = det.detect(text)
+        assert len(fake.calls) > 1
+        assert [text[e.start : e.end] for e in found] == ["Elif Şahin"]
+
+    def test_empty_text(self):
+        fake = FakePipeline(["x"])
+        assert TransformersNameDetector(pipeline=fake).detect("   ") == []
+        assert fake.calls == []
+
+
+def test_chunks_cover_text():
+    text = "kelime " * 500
+    pieces = list(_chunks(text, 100))
+    assert "".join(p for _, p in pieces) == text
+    assert all(len(p) <= 100 for _, p in pieces)
+    assert all(text[o : o + len(p)] == p for o, p in pieces)
+
+
+class TestBuildNameDetector:
+    def test_modes(self):
+        assert build_name_detector("off") is None
+        assert build_name_detector(None) is None
+        assert build_name_detector(False) is None
+        assert isinstance(build_name_detector("gazetteer"), GazetteerNameDetector)
+        custom = GazetteerNameDetector()
+        assert build_name_detector(custom) is custom
+
+    def test_auto_falls_back(self):
+        det = build_name_detector("auto")
+        expected = TransformersNameDetector if transformers_available() else GazetteerNameDetector
+        assert isinstance(det, expected)
+
+    def test_bad_values(self):
+        with pytest.raises(ValueError):
+            build_name_detector("spacy")
+        with pytest.raises(TypeError):
+            build_name_detector(42)
+
+    @pytest.mark.skipif(transformers_available(), reason="transformers is installed")
+    def test_ner_without_dependency_explains_install(self):
+        from turkpii import MissingDependencyError
+
+        with pytest.raises(MissingDependencyError, match=r"turkpii\[ner\]"):
+            build_name_detector("ner")
+
+    def test_combined(self):
+        det = CombinedNameDetector(TransformersNameDetector(pipeline=FakePipeline(["Elif"])), GazetteerNameDetector())
+        texts = sorted({e.text for e in det.detect("Elif ve Ahmet Yılmaz")})
+        assert texts == ["Ahmet Yılmaz", "Elif"]
+
+
+@pytest.mark.ner
+@pytest.mark.skipif(
+    not (transformers_available() and os.environ.get("TURKPII_RUN_NER") == "1"),
+    reason="set TURKPII_RUN_NER=1 with turkpii[ner] installed to run the real model",
+)
+def test_real_ner_model():
+    det = TransformersNameDetector()
+    found = [e.text for e in det.detect("Dün Mustafa Kemal Öztürk ile Ankara'da buluştuk.")]
+    assert any("Mustafa" in t and "Öztürk" in t for t in found)

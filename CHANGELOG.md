@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-15
+
+### Added
+
+- Detectors for person names, T.C. Kimlik numbers (checksum validated), Turkish
+  phone numbers (mobile, landline, 850, 800), e-mail addresses and TR IBANs
+  (mod-97 validated).
+- Name detection with a Turkish NER model (`turkpii[ner]`) or a dependency-free
+  gazetteer with title, honorific and apostrophe-suffix rules.
+- Mask styles: `tag`, `pseudonym`, `hash`, `redact`, `partial`, or a callable.
+- Turkish and English placeholder labels, custom labels.
+- `deanonymize()` to restore values from a pseudonym or hash mapping.
+- Standalone validators: `is_valid_tckn`, `is_valid_tr_iban`, `is_valid_iban`,
+  `is_valid_tr_phone`.
+- `turkpii` command line tool.
