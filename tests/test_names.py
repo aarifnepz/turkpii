@@ -335,12 +335,31 @@ class TestBuildNameDetector:
         assert texts == ["Ahmet Yılmaz", "Elif"]
 
 
-@pytest.mark.ner
-@pytest.mark.skipif(
+def test_both_adds_the_rules_to_the_model():
+    """The model misses one name, the rules miss the other."""
+    text = "Ad Soyad: tuvana korkmaz, sorumlu Tuvana."
+    model = TransformersNameDetector(pipeline=FakePipeline(["Tuvana"]))
+    found = CombinedNameDetector(model, GazetteerNameDetector()).detect(text)
+    assert {e.text for e in found} == {"Tuvana", "tuvana korkmaz"}
+
+
+ner_model = pytest.mark.skipif(
     not (transformers_available() and os.environ.get("TURKPII_RUN_NER") == "1"),
     reason="set TURKPII_RUN_NER=1 with turkpii[ner] installed to run the real model",
 )
+
+
+@pytest.mark.ner
+@ner_model
 def test_real_ner_model():
     det = TransformersNameDetector()
     found = [e.text for e in det.detect("Dün Mustafa Kemal Öztürk ile Ankara'da buluştuk.")]
     assert any("Mustafa" in t and "Öztürk" in t for t in found)
+
+
+@pytest.mark.ner
+@ner_model
+@pytest.mark.parametrize("text", ["Tuvana Gökova dün aradı.", "Toplantıya Tuvana Gökova da katıldı."])
+def test_real_ner_model_finds_unlisted_names(text):
+    assert names(text) == []  # neither word is in the lists
+    assert any("Tuvana" in e.text for e in TransformersNameDetector().detect(text))

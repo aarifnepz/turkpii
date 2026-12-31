@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
 - An unknown capitalised word before a common surname is a name
   (`Tuvana Korkmaz`). Any surname ending in `-oğlu` counts too.
 
+### Changed
+
+- README: recommends `names="both"` with `turkpii[ner]` when a missed name
+  matters more than speed, and explains that `"auto"` uses the model alone.
+
 ## [0.1.2] - 2026-12-31
 
 ### Added
