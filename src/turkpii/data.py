@@ -240,3 +240,62 @@ FIELD_WORDS = _words(
     öğrenci numara numarası no iban bölüm fakülte sınıf yaş cinsiyet şehir il ilçe
     """
 )
+
+#: Common Turkish surnames. A capitalised word that is not a known given name
+#: still counts as one before a word from this list ("Tuvana Korkmaz").
+#: Surnames that are very common words ("Güzel", "Büyük", "Doğru") or places are
+#: left out.
+SURNAMES = _words(
+    """
+    acar açıkgöz akbaş akdoğan akın akkaya akkuş aksoy aksu aktaş aktürk akyol
+    alagöz alkan altan altınsoy altun aras arıkan arslan aslan ataş avcı avşar
+    aydemir aydın babat balcı balkaya baran batur bayraktar bektaş beştaş bilgin
+    bilici bolat bostancı bozan bozkurt bulut canpolat cengiz ceylan coşkun
+    çağlar çakır çakmaz çelebi çelik çetin çetinkaya çiftçi çolak demir demiralay
+    demircan demirci demirel dereli doğan dönmez durmaz durmuş dursun dündar ediş
+    eker ekici ekinci encu eraslan erdem erdoğan erkan erkmen eroğlu erol ertaş
+    fidan gökçe gökmen gültekin güngör gürbüz gürdal ilhan kandemir kaplan kara
+    karabulut karaca karaçöl karadağ karadaş karagöz karahasan karakaş karakaya
+    karakoç karakuş karataş karayiğit kardaş kaya kazdal keleş kılıç kılınç
+    kızılboğa kızıltaş koç koçak korkmaz koyuncu köksal kurt memiş meral meriç
+    morkoç oğuz öcal öksüz ökten ölmez özbek özcan özçelik özdemir özer özkan özmen
+    öztürk polat sarıkaya sevim sezgin sönmez subaşı şahan şahin şanverdi şen
+    şentürk şimşek tarhan taşdemir tekin tosun tunç turan türkmenoğlu türüt uçar
+    uslu ustabaş uysal ünal ünüvar üstünsoy vargün varol vural yalçın yaman yavuz
+    yerlikaya yeşilyurt yıldırım yıldız yılmaz yiğit yücel yüksel zeyrek
+    """
+)
+
+#: Capitalised words that are often followed by a surname but are not a given
+#: name: sentence openers and roles ("Başbakan Yılmaz", "Dün Korkmaz geldi").
+NOT_BEFORE_SURNAME = _words(
+    """
+    acaba aferin ah ama ancak artık asıl ayrıca aynı bana bazen bazı belki ben bence benim bile bir biz bizim bu
+    bugün bunun burada burası bütün çok çünkü daha dedi demek dün eğer elbette en eski evet ey fakat gerçek gerçekten
+    geçen gene hangi hani hâlâ hâlbuki hatta haydi hem hemen hep her herkes hey hiç hiçbir için ile ilk ise işte kim
+    kimse lakin meğer merhaba mesela nasıl ne neden nerede neyse niye o ona onlar onun orada oysa önce ötesi peki sana
+    sanki selam sen senin sizin siz son sonra sonunda şimdi şu şöyle tabii tam teşekkürler tüm üstelik ve veya ya yani
+    yarın yeni yine yoksa zaten yalnız sadece hakeza özellikle nitekim ses
+
+    adım ismim soyadım
+
+    büyük küçük güzel eski uzun kısa genç yaşlı koca doğru temiz yeşil sarı gri mor ağır hafif sıcak soğuk ilahi
+    ana anne baba dede nine teyze amca dayı hala kardeş çocuk kadın adam bey genel milli ulusal siyah beyaz kırmızı
+    mavi altın kuzey güney doğu batı orta alt üst iç dış yüksek alçak uluslararası paslanmaz kutup kuyruklu
+
+    albay amiral bakan bakanı bakanımız başbakan başkan başkanı başkomutan belediye binbaşı büyükelçi cumhurbaşkanı
+    danışman devlet eğitmen gazeteci general hakem hâkim hasta kaleci kaptan komutan milletvekili misafir müfettiş
+    müftü müftüsü müşteri oyuncu öğrenci personel polis rehber sanatçı sanık savcı sekreter sekreteri senatör sunucu
+    başkanvekili başsavcı başsavcısı direktör direktörü doktoru konsolos kulüp müdürü pilot
+    sekreterliği üyesi yardımcısı
+    şair şarkıcı tanık teğmen üsteğmen vali valisi veli yazar yarbay yönetici yönetmen yüzbaşı
+    """
+)
+
+#: Company words. "Ereğli Demir Çelik Sanayi" is not a person.
+COMPANY_WORDS = _words(
+    """
+    ajansı aş ayakkabı fabrikası fabrikaları gıda grubu inşaat kağıt lojistik market mobilya otel oteli petrol
+    pastanesi restoran sanayi sanayii spor tekstil ticaret turizm yayınevi yayınları
+    """
+)

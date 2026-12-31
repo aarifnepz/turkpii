@@ -99,8 +99,8 @@ class TestGazetteer:
         assert text[: ent.start] == "Prof. Dr. "
 
     def test_extra_names_and_stopwords(self):
-        assert names("Toprak Bulut geldi.") == []
-        assert names("Toprak Bulut geldi.", extra_names=["Toprak"]) == ["Toprak Bulut"]
+        assert names("Tuvana Gökova geldi.") == []
+        assert names("Tuvana Gökova geldi.", extra_names=["Tuvana"]) == ["Tuvana Gökova"]
         assert names("Ahmet Plaza", extra_stopwords=["plaza"]) == []
 
     def test_newline_breaks_name(self):
@@ -184,6 +184,48 @@ class TestContext:
         text = "ẞ İ̇ Ad Soyad: Tuvana Korkmaz"
         found = GazetteerNameDetector().detect(text)
         assert [text[e.start : e.end] for e in found] == ["Tuvana Korkmaz"]
+
+
+class TestSurnames:
+    """Unknown given names, found from the common surname after them."""
+
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            ("Tuvana Korkmaz aradı.", ["Tuvana Korkmaz"]),
+            ("Dün Tuvana Kaya ile konuştum.", ["Tuvana Kaya"]),
+            ("TUVANA ÖZTÜRK adına kayıt", ["TUVANA ÖZTÜRK"]),
+            ("Tuvana Ozturk geldi.", ["Tuvana Ozturk"]),
+            ("Tuvana Naz Korkmaz'ın dosyası", ["Tuvana Naz Korkmaz"]),
+            ("Tuvana Hacıahmetoğlu geldi.", ["Tuvana Hacıahmetoğlu"]),
+            ("Tuvana Haciahmetoglu geldi.", ["Tuvana Haciahmetoglu"]),
+            ("Müşterimiz Tuvana Korkmaz aradı.", ["Tuvana Korkmaz"]),
+            ("Müdürü Ahmet Kaya geldi.", ["Ahmet Kaya"]),  # the known name starts it
+        ],
+    )
+    def test_finds(self, text, expected):
+        assert names(text) == expected
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Büyük Kaya düştü.",
+            "Paslanmaz Çelik boru",
+            "Ereğli Demir Çelik",
+            "Akdeniz Demir Sanayi",
+            "Teşekkürler Kaya!",
+            "Eğer Aslan gelirse",
+            "Kutup Yıldızı",
+            "Yeni Demir yolu",
+            "CNN Yıldız",
+            "Merkez Beyoğlu",
+            "Çok Güzel",
+            "Geriye Doğru",
+            "Askerdeki Aslan",
+        ],
+    )
+    def test_ignores(self, text):
+        assert names(text) == []
 
 
 class FakePipeline:

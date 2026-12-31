@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   its list: after form labels (`Ad Soyad:`, `Adı:`, `İmza:`), when people
   introduce themselves (`ben ...`, `adım ...`), under `Saygılarımla,` and before
   `adlı öğrenci`. After `Ad Soyad:` it also finds names typed in lowercase.
+- An unknown capitalised word before a common surname is a name
+  (`Tuvana Korkmaz`). Any surname ending in `-oğlu` counts too.
 
 ## [0.1.2] - 2026-12-31
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+from itertools import pairwise
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
 from .._text import WordList, to_ascii, tr_lower
@@ -22,13 +23,16 @@ from ..data import (
     ACRONYMS,
     AMBIGUOUS_NAMES,
     ASCII_AMBIGUOUS_NAMES,
+    COMPANY_WORDS,
     FIELD_WORDS,
     FIRST_NAMES,
     HONORIFICS_AFTER,
     NON_PERSON_WORDS,
+    NOT_BEFORE_SURNAME,
     NOT_NAMES,
     NOT_SURNAMES,
     PLACE_NAMES,
+    SURNAMES,
     TITLE_WORDS,
     TITLES_BEFORE,
 )
@@ -52,6 +56,13 @@ _PLACES = WordList(PLACE_NAMES)
 _NOT_SURNAMES = WordList(NOT_SURNAMES)
 _NOT_NAMES = WordList(NOT_NAMES)
 _FIELD_WORDS = WordList(FIELD_WORDS)
+_SURNAMES = WordList(SURNAMES)
+_NOT_BEFORE_SURNAME = WordList(NOT_BEFORE_SURNAME)
+_COMPANY_WORDS = WordList(COMPANY_WORDS)
+# Any "...oğlu" is a surname. Beyoğlu is also a district of İstanbul.
+_OGLU = re.compile(r"(?!beyoglu)[a-z]{2,}oglu$")
+# "İnsanlar", "Misafirimiz", "Askerdeki": inflected words, not given names.
+_INFLECTED = re.compile(r"(?:[a-z]{2,}(?:lar|ler|lari|leri|[iu]m[iu]z|[iu]n[iu]z)|[a-z]{3,}[dt][ae](?:ki)?)$")
 _APOSTROPHES = "'’‘`´"
 
 
@@ -68,13 +79,18 @@ def _is_all_caps(word: str) -> bool:
     return bool(letters) and all(c.isupper() for c in letters)
 
 
+def _is_surname(word: str) -> bool:
+    return word in _SURNAMES or _OGLU.match(_context.fold(word)) is not None
+
+
 class GazetteerNameDetector:
     """Dictionary and rule based Turkish name detector (no dependencies).
 
     A capitalised word starts a name when it is a known given name, follows a
     title such as ``Sayın`` or ``Prof. Dr.``, or comes before an honorific
     such as ``Bey`` or ``Hanım``. The text around it can show that too, for
-    example ``Ad Soyad:``, ``ben``, ``adım`` or ``adlı öğrenci``. Up to three
+    example ``Ad Soyad:``, ``ben``, ``adım`` or ``adlı öğrenci``, and so can a
+    common surname right after it (``Tuvana Korkmaz``). Up to three
     following capitalised words are taken as further given names or the surname. Turkish case suffixes after
     an apostrophe (``Ahmet'in``) are left in the text. Words typed without
     Turkish letters (``Ayse Yilmaz``) match as well.
@@ -145,6 +161,27 @@ class GazetteerNameDetector:
             or (len(run) > 1 and _context.is_signature(before, after))
         )
 
+    def _before_surname(self, run: List[Tuple[int, int, str]]) -> bool:
+        """``True`` for an unknown word before a common surname (``Tuvana Korkmaz``)."""
+        words = [t[2].rstrip(".") for t in run]
+        first = words[0]
+        if len(words) < 2 or not any(_is_surname(w) for w in words[1:3]):
+            return False
+        if _is_surname(first) or first in _PLACES or first in _NOT_BEFORE_SURNAME or first in _HONORIFICS:
+            return False
+        # "Müdürü Remzi Kaya": the name starts at the word that is known.
+        for word in words[1:-1]:
+            if word in _NOT_BEFORE_SURNAME:
+                return False
+            matches = self._first_names.matches(word)
+            if matches and not _is_surname(word) and not self._is_ambiguous(word, matches):
+                return False
+        if _is_all_caps(first) != _is_all_caps(words[1]) or _INFLECTED.match(_context.fold(first)):
+            return False
+        if any(tr_lower(a) == "demir" and tr_lower(b) == "çelik" for a, b in pairwise(words)):
+            return False  # iron and steel
+        return not any(w in _NOT_NAMES or w in _COMPANY_WORDS for w in words)
+
     def _lowercase_fields(self, folded: str, tokens: List[Tuple[int, int, str]]) -> List[Tuple[int, int]]:
         """Names typed in lowercase after ``Ad Soyad:``. Nowhere else is lowercase text a name."""
         spans = []
@@ -208,6 +245,9 @@ class GazetteerNameDetector:
             if matches and not ok:
                 surname = multi and tokens[i + 1][2] not in _NOT_SURNAMES
                 ok = surname or not self._is_ambiguous(bare, matches)
+
+            if not matches and not ok:
+                ok = self._before_surname(tokens[i : j + 1])
 
             # A bare all-caps word ("ÖNEMLİ") is never a name on its own.
             if ok and first_all_caps and not multi and not certain:
