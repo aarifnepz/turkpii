@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
 ### Fixed
 
 - The command line tool now reads and writes piped text as UTF-8 on every
