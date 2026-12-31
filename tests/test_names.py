@@ -113,6 +113,79 @@ class TestGazetteer:
         assert (ent.start, ent.end) == (0, 12)
 
 
+class TestContext:
+    """Names that are not in the list, found from the words around them."""
+
+    def test_example_name_is_not_listed(self):
+        assert "tuvana" not in FIRST_NAMES
+
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            # form labels
+            ("Ad Soyad: Tuvana Korkmaz", ["Tuvana Korkmaz"]),
+            ("ADI SOYADI: TUVANA KORKMAZ", ["TUVANA KORKMAZ"]),
+            ("Adi Soyadi : Tuvana Korkmaz  TC: 123", ["Tuvana Korkmaz"]),
+            ("Ad Soyad (zorunlu): Tuvana Korkmaz", ["Tuvana Korkmaz"]),
+            ("Öğrenci Adı Soyadı: Tuvana Korkmaz, Bölümü: Hukuk", ["Tuvana Korkmaz"]),
+            ("Adı: Tuvana\nSoyadı: Korkmaz", ["Tuvana", "Korkmaz"]),
+            ("Kayıt için Ad Soyad: Tuvana Korkmaz", ["Tuvana Korkmaz"]),
+            ("İmza: Tuvana Korkmaz", ["Tuvana Korkmaz"]),
+            ("IMZA: Tuvana Korkmaz", ["Tuvana Korkmaz"]),
+            # the only place where lowercase text is a name
+            ("ad soyad: tuvana korkmaz", ["tuvana korkmaz"]),
+            ("ad soyad: ahmet yılmaz tel: 0532", ["ahmet yılmaz"]),
+            # introductions
+            ("Merhaba ben Tuvana, kayıt olamıyorum.", ["Tuvana"]),
+            ("ben Tuvana Korkmaz kayıt olmak istiyorum", ["Tuvana Korkmaz"]),
+            ("Ben Tuvana'yım.", ["Tuvana"]),
+            ("Benim adım Tuvana", ["Tuvana"]),
+            ("Adım Tuvana, soyadım Korkmaz.", ["Tuvana", "Korkmaz"]),
+            ("Ismim Tuvana Korkmaz", ["Tuvana Korkmaz"]),
+            ("Kızımın adı Tuvana.", ["Tuvana"]),
+            # closings and descriptions
+            ("Saygılarımla,\nTuvana Korkmaz", ["Tuvana Korkmaz"]),
+            ("İyi çalışmalar.\n\nTuvana Korkmaz\nBilgi İşlem", ["Tuvana Korkmaz"]),
+            ("Tuvana Korkmaz adlı öğrenci dersi bıraktı.", ["Tuvana Korkmaz"]),
+        ],
+    )
+    def test_finds(self, text, expected):
+        assert names(text) == expected
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Ben Everton diyorum ama olmuyor.",
+            "Ben Bilgisayar Mühendisliği öğrencisiyim.",
+            "Ben Microsoft Office kullanıyorum.",
+            "Ben Ankara'dan arıyorum.",
+            "Ben Türk.",
+            "Ben Türkçe bilmiyorum.",
+            "İlk adım Kayıt ekranıdır.",
+            "2. adım Başvuru",
+            "Ürün Adı: Masa",
+            "Şirket adı: Akdeniz Gıda",
+            "ad soyad: belirtilmemiş",
+            "Ad Soyad: zorunlu alan",
+            "ad soyad: lütfen kimlikte yazdığı gibi eksiksiz girin",
+            "Saygılarımla,\nİnsan Kaynakları",
+            "Susuz Yaz adlı öykü",
+            "Beş Şehir adlı kitap",
+        ],
+    )
+    def test_ignores(self, text):
+        assert names(text) == []
+
+    def test_label_is_kept(self):
+        text = "Ad Soyad: Tuvana Korkmaz"
+        assert GazetteerNameDetector().detect(text)[0].start == len("Ad Soyad: ")
+
+    def test_offsets_with_letters_that_change_length_in_lowercase(self):
+        text = "ẞ İ̇ Ad Soyad: Tuvana Korkmaz"
+        found = GazetteerNameDetector().detect(text)
+        assert [text[e.start : e.end] for e in found] == ["Tuvana Korkmaz"]
+
+
 class FakePipeline:
     """Stands in for a Hugging Face pipeline so these tests need no model."""
 

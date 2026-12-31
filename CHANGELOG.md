@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The gazetteer uses the words around a name, so it finds names that are not in
+  its list: after form labels (`Ad Soyad:`, `Adı:`, `İmza:`), when people
+  introduce themselves (`ben ...`, `adım ...`), under `Saygılarımla,` and before
+  `adlı öğrenci`. After `Ad Soyad:` it also finds names typed in lowercase.
+
 ## [0.1.2] - 2026-12-31
 
 ### Added

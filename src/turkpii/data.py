@@ -215,3 +215,28 @@ PLACE_NAMES = _words(
     bakırköy eminönü karaköy taksim
     """
 )
+
+#: Words that are not names even after ``ben``, ``adım`` or ``Ad Soyad:``.
+NOT_NAMES = _words(
+    """
+    alman amerikalı arap atatürkçü azeri ermeni fenerbahçe fenerbahçeli fransız
+    galatasaray galatasaraylı hristiyan ingiliz italyan japon kürt müslüman
+    osmanlı rum rus türk türkmen yahudi yunan
+    almanca arapça azerice bulgarca farsça fransızca ingilizce ispanyolca italyanca
+    japonca kürtçe rusça türkçe yunanca
+    allah avrupalı bilinmiyor belirtilmemiş boş gizli girilmemiş hayır evet yok yoktur
+    zorunlu zorunludur anonim misafir test ad adı soyad soyadı isim ismi soyisim soyismi
+
+    bilgi işlem insan kaynakları müşteri hizmetleri destek ekip ekibi birimi departmanı
+    ofisi yönetim yönetimi satış pazarlama muhasebe personel öğrenci işleri servisi
+    """
+)
+
+#: Words that end the value of a form field written in lowercase
+#: ("ad soyad: ahmet yılmaz tel: ...").
+FIELD_WORDS = _words(
+    """
+    tc tckn kimlik tel telefon gsm cep mail eposta mesaj adres doğum tarih tarihi
+    öğrenci numara numarası no iban bölüm fakülte sınıf yaş cinsiyet şehir il ilçe
+    """
+)

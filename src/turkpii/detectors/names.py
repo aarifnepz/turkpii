@@ -22,15 +22,18 @@ from ..data import (
     ACRONYMS,
     AMBIGUOUS_NAMES,
     ASCII_AMBIGUOUS_NAMES,
+    FIELD_WORDS,
     FIRST_NAMES,
     HONORIFICS_AFTER,
     NON_PERSON_WORDS,
+    NOT_NAMES,
     NOT_SURNAMES,
     PLACE_NAMES,
     TITLE_WORDS,
     TITLES_BEFORE,
 )
 from ..entities import Entity, EntityType
+from . import _context
 
 DEFAULT_NER_MODEL = "savasy/bert-base-turkish-ner-cased"
 
@@ -47,6 +50,8 @@ _HONORIFICS = WordList(HONORIFICS_AFTER)
 _ACRONYMS = WordList(ACRONYMS)
 _PLACES = WordList(PLACE_NAMES)
 _NOT_SURNAMES = WordList(NOT_SURNAMES)
+_NOT_NAMES = WordList(NOT_NAMES)
+_FIELD_WORDS = WordList(FIELD_WORDS)
 _APOSTROPHES = "'’‘`´"
 
 
@@ -68,8 +73,9 @@ class GazetteerNameDetector:
 
     A capitalised word starts a name when it is a known given name, follows a
     title such as ``Sayın`` or ``Prof. Dr.``, or comes before an honorific
-    such as ``Bey`` or ``Hanım``. Up to three following capitalised words are
-    taken as further given names or the surname. Turkish case suffixes after
+    such as ``Bey`` or ``Hanım``. The text around it can show that too, for
+    example ``Ad Soyad:``, ``ben``, ``adım`` or ``adlı öğrenci``. Up to three
+    following capitalised words are taken as further given names or the surname. Turkish case suffixes after
     an apostrophe (``Ahmet'in``) are left in the text. Words typed without
     Turkish letters (``Ayse Yilmaz``) match as well.
     """
@@ -123,11 +129,51 @@ class GazetteerNameDetector:
             return True
         return tr_lower(word) not in matches and any(m in ASCII_AMBIGUOUS_NAMES for m in matches)
 
+    def _in_context(self, text: str, folded: str, run: List[Tuple[int, int, str]]) -> bool:
+        """``True`` when the text around ``run`` shows that it is a name."""
+        first = run[0][2].rstrip(".")
+        if first in _PLACES or any(t[2].rstrip(".") in _NOT_NAMES for t in run):
+            return False
+        start, end = run[0][0], run[-1][1]
+        before = folded[max(0, start - _context.WINDOW) : start]
+        after = folded[end : end + _context.WINDOW]
+        return (
+            _context.is_labelled(before)
+            or _context.is_introduced(before)
+            or _context.is_self(before, after, len(run))
+            or _context.is_described(after)
+            or (len(run) > 1 and _context.is_signature(before, after))
+        )
+
+    def _lowercase_fields(self, folded: str, tokens: List[Tuple[int, int, str]]) -> List[Tuple[int, int]]:
+        """Names typed in lowercase after ``Ad Soyad:``. Nowhere else is lowercase text a name."""
+        spans = []
+        for start, line_end in _context.full_name_fields(folded):
+            run: List[Tuple[int, int, str]] = []
+            for token in tokens:
+                if token[0] < start:
+                    continue
+                if token[0] >= line_end or token[2] in _FIELD_WORDS:
+                    break
+                if (run and not self._adjacent(folded, run[-1], token)) or (not run and token[0] != start):
+                    break
+                run.append(token)
+            if not 1 <= len(run) <= self.max_tokens or _is_capitalised(run[0][2]):
+                continue
+            if any(t[2] in _NOT_NAMES or t[2] in self._non_person for t in run):
+                continue
+            spans.append((run[0][0], run[-1][1]))
+        return spans
+
     # -- main ------------------------------------------------------------------
 
     def detect(self, text: str) -> List[Entity]:
         tokens = self._tokens(text)
+        folded = _context.fold(text)
         found: List[Entity] = []
+        for s, e in self._lowercase_fields(folded, tokens):
+            found.append(Entity(EntityType.PERSON, s, e, text[s:e], 0.7, "gazetteer"))
+            tokens = [t for t in tokens if t[1] <= s or t[0] >= e]
         i = 0
         n = len(tokens)
         while i < n:
@@ -157,13 +203,14 @@ class GazetteerNameDetector:
             honorific = j + 1 < n and self._adjacent(text, tokens[j], tokens[j + 1]) and tokens[j + 1][2] in _HONORIFICS
             multi = j > i
 
-            ok = titled or honorific
+            certain = titled or honorific or self._in_context(text, folded, tokens[i : j + 1])
+            ok = certain
             if matches and not ok:
                 surname = multi and tokens[i + 1][2] not in _NOT_SURNAMES
                 ok = surname or not self._is_ambiguous(bare, matches)
 
             # A bare all-caps word ("ÖNEMLİ") is never a name on its own.
-            if ok and first_all_caps and not multi and not (titled or honorific):
+            if ok and first_all_caps and not multi and not certain:
                 ok = False
 
             if ok:
@@ -172,7 +219,7 @@ class GazetteerNameDetector:
                 i = j + 1
             else:
                 i += 1
-        return found
+        return sorted(found, key=lambda entity: entity.start)
 
 
 # ---------------------------------------------------------------------------
