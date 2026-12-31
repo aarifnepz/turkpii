@@ -53,6 +53,65 @@ FIRST_NAMES = _words(
     seyhan sinem songül su sude sueda sümeyye şaziye şebnem şenay şeyma şule tuba
     tuğba tuğçe tülin türkan ümmü ümran yağmur yeliz yeşim yıldız zerrin zübeyde
     zümra ilkay ozge ozlem nisa nehir eylül ela asya azra duru defne melisa
+
+    abdurrahim abdülhamit abdülkadir abdülkerim abdülsamet abidin adile adviye afife
+    ahsen ajda akay alaattin alaettin alara aleyna alişan aliye almila alperen altan
+    altuğ andaç arman asım aslıhan asude atalay atıf atila avni ayberk ayça aydan
+    aygül aygün aykan aysu ayşan ayşin aytaç aytekin azize azmi bahattin bahri baran
+    batu bedia bedirhan bedri behçet behiç behiye bekir bektaş belkıs bengisu bengü
+    beren berfin berfu beril berivan berna berrin bersu besim besime betül bihter
+    bilgehan bilgin binnaz binnur bircan birkan birsen buğlem buğra burçak burçin
+    burhanettin bünyamin cahide cahit caner cansın cavit celalettin cemalettin cemre
+    cevat cevdet cevriye ceylin cihad cihat cumali çağla çiğdem demirhan devran
+    dilaver dilay dilruba dilşad dinçer durali ebrar edanur edip efekan efsun elanur
+    elçin elifnur elvan elvin emel emircan emrah emrullah enise enver eray ercüment
+    erdinç ergün erkin erkut erman ersan ersel ersoy ertem ertunç esat esengül esin
+    eslem esma eşref ethem eymen eyüphan fadik fadime fahrettin fahriye faik fatmanur
+    fazıl fehim fehmi feray ferda ferhan feridun ferruh ferzan fethi fevziye feyyaz
+    feyza feyzullah fırat fikriye firdevs fuat füsun gazanfer gökalp gökberk gökmen
+    göknur göksel görkem gözde gülbahar gülcan gülçin gülden gülfem gülhan gülistan
+    gülizar gülnaz gülnihal gülperi gülru gülsen gülseren gülşah güngör güniz günseli
+    gürbüz gürcan gürhan gürol gürsel güzide güzin habibe hafize hafsa haldun halenur
+    halide halis hamdiye hami hamit hamiyet hasibe haşmet havvanur hayrettin hayrullah
+    hayrunnisa hayrünnisa hazal helin hıdır hicran hidayet hulki hüma hümeyra hürrem
+    hüsamettin hüsniye hüsrev ılgın ışıl ışılay iclal idil idris iffet ikbal ikra
+    ilhami imran irfan isa ishak ismihan izel jale jülide kağan kamer kamile kamuran
+    kayahan kayra keriman kerime kezban keziban kıvanç korkut köksal kutlay kürşad
+    kürşat lamia leman lokman lütfullah lütfü macide mahir makbule mebrure mehmed
+    mehtap melahat melda meliha merih meral mertcan mesude mete mevlüde mevlüt meyra
+    mihriban mihrimah mina mira miray mualla muazzez muhittin muhlis muhsin mukadder
+    munise murathan müberra mücella müfide müfit müjdat müjgan mükerrem mükremin mümin
+    mümine mümtaz münir münire mürsel mürüvvet müslime müşerref müzeyyen nabi naciye
+    nadide nadire nadiye naile naim naime naşide nazife nazire nazmi nazmiye nebi
+    nebile nebiye necibe necmettin necmi necmiye nefise nejat neriman nermin nesibe
+    nesimi neslişah nevra nevriye nezahat nezih nezihe nigar nihan nilhan nilsu
+    nilüfer nisanur niyazi nizamettin nuh nurcihan nurdan nurgül nurhayat nuriye
+    nursen nursena nurşah nurşen nurullah nüket nükhet ogün oğulcan oğuzcan olcay onat
+    onurcan orçun orkun orkut oytun ömercan özay özden özer özkul öznur pelinsu perran
+    pervin piraye rafet rahime rahmi rahmiye rahşan raif ramiz rasime raşit rauf
+    ravza raziye recai refika reha remzi remziye resul reyyan rıfat rifat rojda rojin
+    ruhi ruhsar ruken rüstem rüveyda sabahat sabahattin sadettin sadrettin sadriye
+    safa saffet saim saime sakine salim sami samim samiye sanem sarp seçil sefa seher
+    selami selcan selinay selman semanur semiha semiramis sena senanur senem sennur
+    sercan seren serhan serra sertaç sevcan sevilay sevtap seyfettin seyfi seyfullah
+    seyit seyithan sezai sezen sezer sıdıka sıla sırma sıtkı simay soner suavi
+    sudenaz suna suzan süha süheyla sümeyra süreyya şaban şadi şadiye şahap şahika
+    şehnaz şehriban şemsettin şemsi şener şengül şeniz şennur şerafettin şerif şermin
+    şevki şevval şeyda şinasi şuayip şuheda şükran şükriye tacettin tahsin talha
+    tansel tansu tanzer tarkan tayfur taylan tayyar tayyibe teoman tevfik tezcan
+    timuçin toygar tuana tuğberk tuğcan tunahan tuncer turgay turhan türkay türker
+    uğurcan ulvi ulviye umay umutcan ümmügülsüm ümmühan ünal ünsal üzeyir vahap vahide
+    vasfi vasfiye vecihi vehbi veysel veysi vildan vural yağız yalçın yaren yasemen
+    yasir yekta yelda yener yıldıray yiğitcan yurdagül yurdanur yüksel yüsra zahide
+    zahit zarife zekai zekeriya zekiye zeliha zerda zeynel zinnur zuhal zühal zühtü
+    zülal züleyha zülfikar zülfiye zülfü
+
+    ada altay aras arzu ata aziz başar berrak buket candan ceylan cumhur çağrı çınar
+    devrim dicle doğa doğuş döndü duran dursun ekin ergin esen evren evrim fazilet
+    ferdi fidan galip gaye gönül güneş hacı halim hasret hazar ırmak ışık ilke inan
+    inci iskender kardelen kıvılcım kıymet mazlum mercan meriç miraç müjde nimet olgun
+    ömür öner özen özgül özgün poyraz rüya rüzgar seçkin servet simge şafak şeref
+    şirin talip tufan tugay tuğra tuna tunç ulaş uygar ülkü ümit yaprak yıldırım yonca
     """
 )
 
@@ -64,6 +123,29 @@ AMBIGUOUS_NAMES = _words(
     ece efe eda gül güler güven hayati ipek kader lale melek naz nur nehir pembe
     pınar sevgi sevinç sultan su sungur tan umut ufuk yağmur yıldız yılmaz yücel
     zafer polat savaş şahin özgür önder umut ümit kudret neşe hale kevser
+
+    ada altay aras arzu ata aziz başar berrak buket candan ceylan cumhur çağrı çınar
+    devrim dicle doğa doğuş döndü duran dursun ekin ergin esen evren evrim fazilet
+    ferdi fidan galip gaye gönül güneş hacı halim hasret hazar ırmak ışık ilke inan
+    inci iskender kardelen kıvılcım kıymet mazlum mercan meriç miraç müjde nimet olgun
+    ömür öner özen özgül özgün poyraz rüya rüzgar seçkin servet simge şafak şeref
+    şirin talip tufan tugay tuğra tuna tunç ulaş uygar ülkü yaprak yıldırım yonca
+    """
+)
+
+#: Names that turn into another everyday word when typed without Turkish
+#: letters ("Aslı" -> "asli", essential; "Ilgın" -> "ilgin", your interest).
+#: Typed that way they need a surname or a title too.
+ASCII_AMBIGUOUS_NAMES = _words("aslı ılgın ogün")
+
+#: Words that often follow an ambiguous name used as a common word ("Çağrı
+#: Merkezi", "Güneş Enerjisi"). They do not count as its surname.
+NOT_SURNAMES = _words(
+    """
+    ağacı bilimi burnu çağı çeki dalgası denizi dergisi enerjisi felsefesi fiyatı
+    gazetesi gölü günü haritası hattı hızı ittifakı kandili kargo kartı kaydı kaza
+    kebabı kebap merkezi nehri numarası paketi paneli parsel saati santrali sayısı
+    sigortası sistemi sporları tanrısı tarihi teorisi tutulması türbini vakti yılı
     """
 )
 

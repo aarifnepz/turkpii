@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import unicodedata
-from typing import List, Optional, Tuple
+from typing import Dict, FrozenSet, Iterable, List, Optional, Tuple
 
 _LOWER_MAP = str.maketrans({"I": "ı", "İ": "i"})
 _UPPER_MAP = str.maketrans({"i": "İ", "ı": "I"})
+_CIRCUMFLEX_MAP = str.maketrans("âîûÂÎÛ", "aiuAİU")
+_ASCII_MAP = str.maketrans("ğüşıöçĞÜŞİÖÇ", "gusiocGUSIOC")
 
 
 def tr_lower(text: str) -> str:
@@ -17,6 +19,61 @@ def tr_lower(text: str) -> str:
 def tr_upper(text: str) -> str:
     """Uppercase ``text`` using Turkish rules (``i`` -> ``İ``, ``ı`` -> ``I``)."""
     return text.translate(_UPPER_MAP).upper()
+
+
+def to_ascii(text: str) -> str:
+    """Write ``text`` without Turkish letters.
+
+    >>> to_ascii("Ayşe Işık")
+    'Ayse Isik'
+    """
+    return text.translate(_ASCII_MAP)
+
+
+class WordList:
+    """Lowercase Turkish words that also match when typed without Turkish letters.
+
+    ``Ayse`` and ``AYSE`` match ``ayşe``. A Turkish letter that *is* typed must
+    be the right one, so ``Alı`` does not match ``ali``.
+
+    >>> words = WordList(["ayşe", "ali", "ismail"])
+    >>> [w for w in ("Ayşe", "Ayse", "ALI", "Ismail", "Alı") if w in words]
+    ['Ayşe', 'Ayse', 'ALI', 'Ismail']
+    """
+
+    def __init__(self, words: Iterable[str]) -> None:
+        self.words: FrozenSet[str] = frozenset(words)
+        self._by_ascii: Dict[str, List[str]] = {}
+        for word in sorted(self.words):
+            self._by_ascii.setdefault(to_ascii(word), []).append(word)
+
+    def matches(self, word: str) -> List[str]:
+        """The entries that ``word`` can stand for. An exact match wins."""
+        word = word.translate(_CIRCUMFLEX_MAP)
+        low = tr_lower(word)
+        if low in self.words:
+            return [low]
+        entries = self._by_ascii.get(to_ascii(low), [])
+        return [entry for entry in entries if _typed_as(word, entry)]
+
+    def __contains__(self, word: str) -> bool:
+        return bool(self.matches(word))
+
+
+def _typed_as(word: str, entry: str) -> bool:
+    """``True`` when each letter of ``word`` is that of ``entry``, or its ASCII form."""
+    if len(word) != len(entry):
+        return False
+    for typed, letter in zip(word, entry, strict=True):
+        if typed == "I":  # the Turkish capital of "ı" and the ASCII capital of "i"
+            same = letter in "ıi"
+        elif typed == "İ":
+            same = letter == "i"
+        else:
+            same = tr_lower(typed) in (letter, to_ascii(letter))
+        if not same:
+            return False
+    return True
 
 
 def join_accents(text: str) -> str:

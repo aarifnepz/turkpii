@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "turkpii"
-version = "0.1.1"
+version = "0.1.2"
 description = "Find and mask personal data in Turkish text: names (NER), T.C. Kimlik numbers, phone numbers, e-mails and IBANs."
 readme = "README.md"
 license = "MIT"

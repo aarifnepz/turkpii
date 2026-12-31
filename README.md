@@ -11,7 +11,7 @@
 - **Zero dependencies** by default. Name detection with a Turkish NER model is an optional extra.
 - **Validated, not just pattern-matched**: TCKN checksum, IBAN mod-97, real Turkish area codes. Fewer false positives on order numbers and dates.
 - **Built for LLM pipelines**: consistent pseudonyms (`[AD_1]`, `[AD_2]`) and a mapping to put the original values back after the model answers.
-- **Turkish-aware**: `İ/ı` casing, titles (`Sayın`, `Prof. Dr.`), honorifics (`Bey`, `Hanım`) and case suffixes (`Ahmet'in` → `[AD]'in`).
+- **Turkish-aware**: `İ/ı` casing, titles (`Sayın`, `Prof. Dr.`), honorifics (`Bey`, `Hanım`) and case suffixes (`Ahmet'in` → `[AD]'in`). Names typed without Turkish letters (`Ayse Yilmaz`) are found too.
 - Typed (`py.typed`), tested, Python 3.10+.
 
 > Türkçe açıklama için [aşağıya](#türkçe) bakın.
@@ -161,7 +161,7 @@ or a JSON file): `Anonymizer(allowlist={"domains": ["example.edu.tr"]})`.
 
 The NER model is downloaded from the Hugging Face Hub on first use (about 400 MB) and cached by `transformers`. Long texts are split into chunks automatically.
 
-The gazetteer finds a capitalised word when it is a common Turkish given name, follows a title (`Sayın`, `Bay`, `Bayan`, `Dr.`, `Prof. Dr.`, `Av.`, ...) or comes before an honorific (`Bey`, `Hanım`, `Hoca`). Names that are also everyday words (`Deniz`, `Can`, `Umut`, `Bahar`...) need a surname or a title next to them. Organisation names such as `Ahmet Yesevi Üniversitesi` are left alone. You can extend it:
+The gazetteer finds a capitalised word when it is one of about 1,100 Turkish given names (with or without Turkish letters: `Ayşe`, `Ayse`), follows a title (`Sayın`, `Bay`, `Bayan`, `Dr.`, `Prof. Dr.`, `Av.`, ...) or comes before an honorific (`Bey`, `Hanım`, `Hoca`). Names that are also everyday words (`Deniz`, `Can`, `Umut`, `Bahar`...) need a surname or a title next to them. Organisation names such as `Ahmet Yesevi Üniversitesi` are left alone. You can extend it:
 
 ```python
 from turkpii import Anonymizer, GazetteerNameDetector
@@ -285,7 +285,7 @@ deanonymize(sonuc.text, sonuc.mapping)  # orijinal metin geri gelir
 
 ### Neleri bulur?
 
-- **Kişi adları**: kuruluysa Türkçe NER modeli, değilse yaygın Türkçe isimler sözlüğü ve unvan kuralları (`Sayın`, `Prof. Dr.`, `Bey`, `Hanım`). Ekler korunur: `Ahmet'in` → `[AD]'in`.
+- **Kişi adları**: kuruluysa Türkçe NER modeli, değilse yaygın Türkçe isimler sözlüğü ve unvan kuralları (`Sayın`, `Prof. Dr.`, `Bey`, `Hanım`). Ekler korunur: `Ahmet'in` → `[AD]'in`. Türkçe karakter kullanılmadan yazılan isimler de bulunur (`Ayse Yilmaz`).
 - **T.C. Kimlik No**: 11 hane, ilk hane 0 olamaz, 10. ve 11. hane resmi algoritmayla kontrol edilir.
 - **Telefon**: cep (5xx) ve sabit hat; `+90`, `0090`, `0`, parantez, boşluk, nokta ve tire biçimleri. Alan kodu gerçek bir il kodu, operatör kodu, 850 veya 800 olmalıdır.
 - **E-posta** adresleri.

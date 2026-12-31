@@ -3,6 +3,8 @@ import os
 import pytest
 
 from turkpii import EntityType, GazetteerNameDetector, TransformersNameDetector, transformers_available
+from turkpii._text import to_ascii, tr_upper
+from turkpii.data import AMBIGUOUS_NAMES, ASCII_AMBIGUOUS_NAMES, FIRST_NAMES
 from turkpii.detectors.names import CombinedNameDetector, _chunks, build_name_detector
 
 
@@ -23,9 +25,20 @@ class TestGazetteer:
             ("SAYIN Korkmaz", ["Korkmaz"]),
             ("Mehmet Bey ve Korkmaz Hanım geldi.", ["Mehmet", "Korkmaz"]),
             ("AHMET YILMAZ adına kayıt", ["AHMET YILMAZ"]),
-            ("İsmail Özdemir ve Işıl Çelik", ["İsmail Özdemir"]),
+            ("İsmail Özdemir ve Işıl Çelik", ["İsmail Özdemir", "Işıl Çelik"]),
             ("Can Yücel'in şiiri", ["Can Yücel"]),
             ("Görüşme Ahmet Yılmaz.", ["Ahmet Yılmaz"]),
+            ("Ümit Kaya, Fırat ve Çiğdem geldi.", ["Ümit Kaya", "Fırat", "Çiğdem"]),
+            ("Güneş Hanım ve Çağrı Demir aradı.", ["Güneş", "Çağrı Demir"]),
+            ("Kâzım Demir", ["Kâzım Demir"]),
+            # typed without (some) Turkish letters
+            ("Bugun Ayse ile konustum.", ["Ayse"]),
+            ("ISMAIL YILDIZ ve ALI CELIK", ["ISMAIL YILDIZ", "ALI CELIK"]),
+            ("Ayşegul Yilmaz geldi.", ["Ayşegul Yilmaz"]),
+            ("Sayin Ozturk, basvurunuz alindi.", ["Ozturk"]),
+            ("Doc. Dr. Cagla Sahin", ["Cagla Sahin"]),
+            ("Ozturk Hanim aradi.", ["Ozturk"]),
+            ("Ayse Istanbul'a gitti.", ["Ayse"]),
         ],
     )
     def test_finds(self, text, expected):
@@ -49,10 +62,33 @@ class TestGazetteer:
             "Müdür Bey geldi.",  # role, not a name
             "İstanbul Ticaret Üniversitesi",
             "ahmet yılmaz",  # lowercase is not treated as a name
+            "Çağrı Merkezi numaramız değişti.",  # common phrases, not name + surname
+            "Cagri Merkezi numaramiz degisti.",
+            "GÜNEŞ ENERJİSİ",
+            "Ferdi Kaza Sigortası",
+            "Gunes acti.",
+            "Firat Universitesi",
+            "Asli görev budur.",  # not Aslı
+            "İlgin için teşekkürler.",  # not Ilgın
+            "Ilgin icin tesekkurler.",
+            "Alı al, moru mor.",  # a typed Turkish letter must be the right one
+            "Doc. Number",
         ],
     )
     def test_ignores(self, text):
         assert names(text) == []
+
+    @pytest.mark.parametrize("spell", [str, to_ascii], ids=["turkish", "ascii"])
+    def test_every_listed_name(self, spell):
+        for name in FIRST_NAMES:
+            title = tr_upper(name[0]) + name[1:]
+            for full in (spell(f"{title} Yılmaz"), spell(tr_upper(f"{name} yılmaz"))):
+                assert names(f"Merhaba, {full} geldi.") == [full]
+            if name not in AMBIGUOUS_NAMES | ASCII_AMBIGUOUS_NAMES:
+                assert names(f"Bugün {spell(title)} geldi.") == [spell(title)]
+
+    def test_ambiguous_names_are_listed_names(self):
+        assert AMBIGUOUS_NAMES | ASCII_AMBIGUOUS_NAMES <= FIRST_NAMES
 
     def test_name_stops_before_city(self):
         assert names("Ali Ankara'ya gitti.") == ["Ali"]

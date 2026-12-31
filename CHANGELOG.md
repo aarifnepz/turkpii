@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
+### Added
+
+- More than 650 given names for the gazetteer, among them `Ümit`, `Fırat`,
+  `Çiğdem`, `Gönül` and `Yalçın`. Names that are also everyday words (`Güneş`,
+  `İnci`) still need a surname or a title next to them.
+- The gazetteer finds names, titles and honorifics typed without Turkish letters
+  (`Ayse Yilmaz`, `Sayin Ozturk`, `ISMAIL`), and names with a circumflex
+  (`Kâzım`).
+
+### Changed
+
+- Common phrases such as `Çağrı Merkezi` and `Güneş Enerjisi` are not taken for a
+  given name and a surname.
+
 ## [0.1.1] - 2026-12-31
 
 ### Fixed

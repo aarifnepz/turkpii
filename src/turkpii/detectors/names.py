@@ -17,13 +17,15 @@ import importlib.util
 import re
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
-from .._text import tr_lower
+from .._text import WordList, to_ascii, tr_lower
 from ..data import (
     ACRONYMS,
     AMBIGUOUS_NAMES,
+    ASCII_AMBIGUOUS_NAMES,
     FIRST_NAMES,
     HONORIFICS_AFTER,
     NON_PERSON_WORDS,
+    NOT_SURNAMES,
     PLACE_NAMES,
     TITLE_WORDS,
     TITLES_BEFORE,
@@ -33,11 +35,18 @@ from ..entities import Entity, EntityType
 DEFAULT_NER_MODEL = "savasy/bert-base-turkish-ner-cased"
 
 _WORD = re.compile(r"[^\W\d_]+(?:[.\-][^\W\d_]+)*\.?")
+# "Doc." on its own is left out: in ASCII text it is usually short for "document".
+_TITLES = set(TITLES_BEFORE) | ({to_ascii(t) for t in TITLES_BEFORE} - {"Doc."})
 _TITLE_BEFORE = re.compile(
     r"(?:^|(?<=[\s(\"'“]))(?:"
-    + "|".join(re.escape(t) for t in sorted(TITLES_BEFORE, key=len, reverse=True))
-    + r")(?:\s+(?:Dr\.|Prof\.|Doç\.))*\s+$"
+    + "|".join(re.escape(t) for t in sorted(_TITLES, key=lambda t: (-len(t), t)))
+    + r")(?:\s+(?:Dr\.|Prof\.|Do[çc]\.))*\s+$"
 )
+_TITLE_WORDS = WordList(TITLE_WORDS)
+_HONORIFICS = WordList(HONORIFICS_AFTER)
+_ACRONYMS = WordList(ACRONYMS)
+_PLACES = WordList(PLACE_NAMES)
+_NOT_SURNAMES = WordList(NOT_SURNAMES)
 _APOSTROPHES = "'’‘`´"
 
 
@@ -61,7 +70,8 @@ class GazetteerNameDetector:
     title such as ``Sayın`` or ``Prof. Dr.``, or comes before an honorific
     such as ``Bey`` or ``Hanım``. Up to three following capitalised words are
     taken as further given names or the surname. Turkish case suffixes after
-    an apostrophe (``Ahmet'in``) are left in the text.
+    an apostrophe (``Ahmet'in``) are left in the text. Words typed without
+    Turkish letters (``Ayse Yilmaz``) match as well.
     """
 
     entity_type = EntityType.PERSON
@@ -76,6 +86,8 @@ class GazetteerNameDetector:
         self.first_names = FIRST_NAMES | {tr_lower(n) for n in extra_names}
         self.non_person = NON_PERSON_WORDS | {tr_lower(w) for w in extra_stopwords}
         self.max_tokens = max_tokens
+        self._first_names = WordList(self.first_names)
+        self._non_person = WordList(self.non_person)
 
     # -- helpers ---------------------------------------------------------------
 
@@ -86,7 +98,7 @@ class GazetteerNameDetector:
             word = m.group()
             end = m.end()
             # "Dr." keeps its dot, a sentence-final "Yılmaz." does not.
-            if word.endswith(".") and tr_lower(word[:-1]) not in TITLE_WORDS:
+            if word.endswith(".") and word[:-1] not in _TITLE_WORDS:
                 word = word[:-1]
                 end -= 1
             tokens.append((m.start(), end, word))
@@ -98,12 +110,18 @@ class GazetteerNameDetector:
         return 0 < len(gap) <= 2 and gap.strip(" \t") == ""
 
     def _can_continue(self, word: str, first_all_caps: bool) -> bool:
-        low = tr_lower(word.rstrip("."))
-        if low in HONORIFICS_AFTER or low in TITLE_WORDS or low in ACRONYMS or low in PLACE_NAMES:
+        bare = word.rstrip(".")
+        if any(bare in words for words in (_HONORIFICS, _TITLE_WORDS, _ACRONYMS, _PLACES)):
             return False
         if _is_all_caps(word):
             return len(word) >= 2 and (first_all_caps or len(word) >= 3)
         return _is_capitalised(word)
+
+    @staticmethod
+    def _is_ambiguous(word: str, matches: List[str]) -> bool:
+        if all(m in AMBIGUOUS_NAMES for m in matches):
+            return True
+        return tr_lower(word) not in matches and any(m in ASCII_AMBIGUOUS_NAMES for m in matches)
 
     # -- main ------------------------------------------------------------------
 
@@ -114,13 +132,13 @@ class GazetteerNameDetector:
         n = len(tokens)
         while i < n:
             start, _end, word = tokens[i]
-            low = tr_lower(word.rstrip("."))
-            if not _is_capitalised(word) or low in TITLE_WORDS or low in ACRONYMS or len(low) < 2:
+            bare = word.rstrip(".")
+            if not _is_capitalised(word) or len(bare) < 2 or bare in _TITLE_WORDS or bare in _ACRONYMS:
                 i += 1
                 continue
 
             titled = _TITLE_BEFORE.search(text[max(0, start - 40) : start]) is not None
-            known = low in self.first_names
+            matches = self._first_names.matches(bare)
             first_all_caps = _is_all_caps(word)
 
             j = i
@@ -132,22 +150,17 @@ class GazetteerNameDetector:
             ):
                 j += 1
 
-            span_words = [tr_lower(t[2]) for t in tokens[i : j + 1]]
-            if any(w in self.non_person for w in span_words):
+            if any(t[2] in self._non_person for t in tokens[i : j + 1]):
                 i = j + 1
                 continue
 
-            honorific = (
-                j + 1 < n
-                and self._adjacent(text, tokens[j], tokens[j + 1])
-                and tr_lower(tokens[j + 1][2]) in HONORIFICS_AFTER
-            )
+            honorific = j + 1 < n and self._adjacent(text, tokens[j], tokens[j + 1]) and tokens[j + 1][2] in _HONORIFICS
             multi = j > i
 
-            if known:
-                ok = titled or honorific or multi or low not in AMBIGUOUS_NAMES
-            else:
-                ok = titled or honorific
+            ok = titled or honorific
+            if matches and not ok:
+                surname = multi and tokens[i + 1][2] not in _NOT_SURNAMES
+                ok = surname or not self._is_ambiguous(bare, matches)
 
             # A bare all-caps word ("ÖNEMLİ") is never a name on its own.
             if ok and first_all_caps and not multi and not (titled or honorific):
