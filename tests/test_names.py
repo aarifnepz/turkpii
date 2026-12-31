@@ -4,7 +4,7 @@ import pytest
 
 from turkpii import EntityType, GazetteerNameDetector, TransformersNameDetector, transformers_available
 from turkpii._text import to_ascii, tr_upper
-from turkpii.data import AMBIGUOUS_NAMES, ASCII_AMBIGUOUS_NAMES, FIRST_NAMES
+from turkpii.data import AMBIGUOUS_NAMES, ASCII_AMBIGUOUS_NAMES, COMMON_NAMES, FIRST_NAMES
 from turkpii.detectors.names import CombinedNameDetector, _chunks, build_name_detector
 
 
@@ -86,6 +86,25 @@ class TestGazetteer:
                 assert names(f"Merhaba, {full} geldi.") == [full]
             if name not in AMBIGUOUS_NAMES | ASCII_AMBIGUOUS_NAMES:
                 assert names(f"Bugün {spell(title)} geldi.") == [spell(title)]
+
+    def test_names_from_every_region(self):
+        assert names("Rojin, Zelal ve Umeyr geldi.") == ["Rojin", "Zelal", "Umeyr"]
+        assert len(COMMON_NAMES) > 1100
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "12 Eylül günü",
+            "11 Eylül Cuma günü",
+            "Orta Asya",
+            "Ege kıyısı",
+            "Dünya Kupası",
+            "Toprak kaydı.",
+            "Menderes Tekstil",
+        ],
+    )
+    def test_dates_places_and_words_that_are_also_names(self, text):
+        assert names(text) == []
 
     def test_ambiguous_names_are_listed_names(self):
         assert AMBIGUOUS_NAMES | ASCII_AMBIGUOUS_NAMES <= FIRST_NAMES

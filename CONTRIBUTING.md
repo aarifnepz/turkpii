@@ -35,6 +35,14 @@ tests, issues or examples.
 Please include a short made-up sentence that shows the problem, what you
 expected and what you got, and the `names=` mode you used.
 
+## Name lists
+
+Please do not add names one by one, and never use a list that was made from a
+data leak. Check the source first: the citizen database that was leaked in 2016
+has 49,611,709 records, and some name lists online are built from that many
+people. For a name that is missed, a new context rule usually helps more than a
+new entry.
+
 ## Adding a detector
 
 1. Add it under `src/turkpii/detectors/` with an `entity_type` and a

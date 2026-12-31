@@ -179,7 +179,7 @@ anon = Anonymizer(names="both")   # needs: pip install "turkpii[ner]"
 
 The gazetteer finds a capitalised word when
 
-- it is one of its Turkish given names, with or without Turkish letters (`Ayşe`, `Ayse`)
+- it is one of about 1,700 given names used in Türkiye, with or without Turkish letters (`Ayşe`, `Ayse`)
 - it follows a title (`Sayın`, `Bay`, `Bayan`, `Dr.`, `Prof. Dr.`, `Av.`, ...) or comes before an honorific (`Bey`, `Hanım`, `Hoca`)
 - it comes before a common surname or any surname ending in `-oğlu` (`Tuvana Korkmaz`)
 - the text says it is a name: `Ad Soyad:`, `İmza:`, `ben ...`, `adım ...`, `... adlı öğrenci`, or a line under `Saygılarımla,`

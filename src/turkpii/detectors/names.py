@@ -243,7 +243,8 @@ class GazetteerNameDetector:
             certain = titled or honorific or self._in_context(text, folded, tokens[i : j + 1])
             ok = certain
             if matches and not ok:
-                surname = multi and tokens[i + 1][2] not in _NOT_SURNAMES
+                after = tokens[i + 1][2] if multi else ""
+                surname = multi and after not in _NOT_SURNAMES and after not in _COMPANY_WORDS
                 ok = surname or not self._is_ambiguous(bare, matches)
 
             if not matches and not ok:
