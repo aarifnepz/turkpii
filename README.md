@@ -2,6 +2,10 @@
 
 **Find and mask personal data in Turkish text.** Names, T.C. Kimlik numbers, phone numbers, e-mail addresses and IBANs, with checksum validation, consistent pseudonyms and a CLI.
 
+![Demo: a Turkish message whose name, T.C. Kimlik number, phone number, e-mail and IBAN are replaced with placeholders, then a round trip through a language model that puts the real values back](https://raw.githubusercontent.com/aarifnepz/turkpii/main/docs/assets/demo.gif)
+
+[Download the demo as an MP4](https://github.com/aarifnepz/turkpii/raw/main/docs/assets/demo.mp4) (21 seconds, no sound)
+
 ```python
 >>> from turkpii import anonymize
 >>> anonymize("Ben Ayşe Demir, TC 10000000146, tel 0532 000 00 00, IBAN TR05 0009 9000 0000 0000 0000 01")
@@ -32,6 +36,8 @@ pip install "turkpii[ner]"     # + Turkish NER model for names (transformers, to
 | `PHONE` | `[TELEFON]` / `[PHONE]` | Mobile (5xx) and landline numbers with `+90`, `0090`, `90`, `0`, `(0)` prefixes, spaces, dots, dashes and parentheses. Area code must be a real mobile prefix, province code, 850 or 800 |
 | `EMAIL` | `[EPOSTA]` / `[EMAIL]` | Practical e-mail pattern, Unicode letters allowed |
 | `IBAN` | `[IBAN]` | `TR` + 24 digits, any spacing, ISO 13616 mod-97 check |
+
+![Masked: a valid T.C. Kimlik number, a name with a suffix, a name typed without Turkish letters, a phone number with +90 and brackets. Left alone: an order number that fails the checksum, a university name, the word deniz meaning sea, a phone number with no such area code](https://raw.githubusercontent.com/aarifnepz/turkpii/main/docs/assets/masked-vs-left-alone.png)
 
 When matches overlap, the more specific type wins (IBAN > e-mail > TCKN > phone > name), so a name inside an e-mail or digits inside an IBAN are never masked twice.
 
@@ -76,6 +82,8 @@ masked = anon.anonymize(user_message)
 answer = call_your_llm(masked.text)          # the model never sees the real values
 reply = deanonymize(answer, masked.mapping)  # put them back for the user
 ```
+
+![Round trip: the user writes real values, the model sees and answers with placeholders such as AD_1, and the user reads the answer with the real values restored](https://raw.githubusercontent.com/aarifnepz/turkpii/main/docs/assets/llm-roundtrip.png)
 
 See [`examples/llm_roundtrip.py`](https://github.com/aarifnepz/turkpii/blob/main/examples/llm_roundtrip.py) and [`examples/fastapi_app.py`](https://github.com/aarifnepz/turkpii/blob/main/examples/fastapi_app.py).
 
