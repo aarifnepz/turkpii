@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Union
 
+from ._text import join_accents_with_offsets
 from .allowlist import AllowlistLike, as_allowlist
 from .detectors.names import NameMode, build_name_detector
 from .detectors.structured import EmailDetector, IBANDetector, PhoneDetector, TCKNDetector
@@ -130,9 +131,14 @@ class Anonymizer:
 
         Allowlisted values are left out.
         """
+        joined, offsets = join_accents_with_offsets(text)
         found: List[Entity] = []
         for det in self.detectors:
-            found.extend(det.detect(text))
+            found.extend(det.detect(joined))
+        if offsets is not None:
+            starts, ends = offsets
+            spans = [(e, starts[e.start], ends[e.end]) for e in found]
+            found = [replace(e, start=start, end=end, text=text[start:end]) for e, start, end in spans]
         resolved = resolve_overlaps(found)
         if self.allowlist is not None:
             resolved = [e for e in resolved if not self.allowlist.allows(e)]

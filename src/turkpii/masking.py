@@ -8,7 +8,7 @@ import os
 from enum import Enum
 from typing import Callable, Dict, Mapping, Optional, Union
 
-from ._text import digits_only, tr_lower
+from ._text import digits_only, join_accents, tr_lower
 from .entities import Entity, EntityType
 
 
@@ -77,16 +77,16 @@ def normalize_value(entity: Entity) -> str:
     if entity.type is EntityType.IBAN:
         return "".join(ch for ch in entity.text if ch.isalnum()).upper()
     if entity.type is EntityType.EMAIL:
-        return entity.text.lower()
-    return " ".join(tr_lower(entity.text).split())
+        return join_accents(entity.text).lower()
+    return " ".join(tr_lower(join_accents(entity.text)).split())
 
 
 def _redact(text: str, mask_char: str) -> str:
-    return "".join(mask_char if ch.isalnum() else ch for ch in text)
+    return "".join(mask_char if ch.isalnum() else ch for ch in join_accents(text))
 
 
 def _partial(entity: Entity, mask_char: str) -> str:
-    text = entity.text
+    text = join_accents(entity.text)
     if entity.type is EntityType.EMAIL:
         local, _, domain = text.partition("@")
         return local[:1] + mask_char * max(len(local) - 1, 1) + "@" + domain

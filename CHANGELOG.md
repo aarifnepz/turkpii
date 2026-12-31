@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
 - The command line tool now reads and writes piped text as UTF-8 on every
   system. On Windows it used the system encoding, so names with Turkish letters
   could stay partly visible (`Ahmet Yılmaz` became `[AD] Yılmaz`).
+- Names are now masked fully when accented letters are stored as two characters
+  (`ş` as `s` plus a separate cedilla), as in text from macOS and some PDFs.
+  Before, `Ahmet Şahin` written that way became `[AD] Şahin`.
 - `--encoding` now also applies to piped text, and input that does not match the
   encoding is reported as an error.
 - README: Python version (3.10+) and links that did not work on PyPI.
