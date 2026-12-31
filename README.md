@@ -171,12 +171,25 @@ or a JSON file): `Anonymizer(allowlist={"domains": ["example.edu.tr"]})`.
 
 The NER model is downloaded from the Hugging Face Hub on first use (about 400 MB) and cached by `transformers`. Long texts are split into chunks automatically.
 
-The gazetteer finds a capitalised word when it is one of about 1,100 Turkish given names (with or without Turkish letters: `Ayşe`, `Ayse`), follows a title (`Sayın`, `Bay`, `Bayan`, `Dr.`, `Prof. Dr.`, `Av.`, ...) or comes before an honorific (`Bey`, `Hanım`, `Hoca`). Names that are also everyday words (`Deniz`, `Can`, `Umut`, `Bahar`...) need a surname or a title next to them. Organisation names such as `Ahmet Yesevi Üniversitesi` are left alone. You can extend it:
+**Which one should I use?** When a missed name matters more than speed, install `turkpii[ner]` and use `names="both"`. The model can recognise names that are on no list, and the gazetteer adds the rules below. With the model installed, `"auto"` and `"ner"` use the model alone.
+
+```python
+anon = Anonymizer(names="both")   # needs: pip install "turkpii[ner]"
+```
+
+The gazetteer finds a capitalised word when
+
+- it is one of about 1,700 given names used in Türkiye, with or without Turkish letters (`Ayşe`, `Ayse`)
+- it follows a title (`Sayın`, `Bay`, `Bayan`, `Dr.`, `Prof. Dr.`, `Av.`, ...) or comes before an honorific (`Bey`, `Hanım`, `Hoca`)
+- it comes before a common surname or any surname ending in `-oğlu` (`Tuvana Korkmaz`)
+- the text says it is a name: `Ad Soyad:`, `İmza:`, `ben ...`, `adım ...`, `... adlı öğrenci`, or a line under `Saygılarımla,`
+
+Names that are also everyday words (`Deniz`, `Can`, `Umut`, `Bahar`...) need a surname or a title next to them. Organisation names such as `Ahmet Yesevi Üniversitesi` are left alone. Names in lowercase are only found after `Ad Soyad:`. You can extend it:
 
 ```python
 from turkpii import Anonymizer, GazetteerNameDetector
 
-names = GazetteerNameDetector(extra_names=["Toprak", "Ilgaz"], extra_stopwords=["Plaza"])
+names = GazetteerNameDetector(extra_names=["Tuvana", "Gökova"], extra_stopwords=["Plaza"])
 anon = Anonymizer(names=names)
 ```
 
@@ -237,7 +250,7 @@ Files and piped text are read as UTF-8. Use `--encoding` for anything else.
 ## Limits
 
 - No detector is perfect. Always review the output before you rely on it for compliance (KVKK, GDPR).
-- The gazetteer misses rare names and can mask a common word that is also a name when it is followed by a capitalised word. Use `names="ner"` or `"both"` for better recall.
+- The gazetteer misses rare names that have no title, common surname or other clue next to them, and names in lowercase. It can also mask a capitalised word that is not a name. Use `names="both"` with `turkpii[ner]` for better recall.
 - Phone detection covers Turkish numbers only. Short numbers like `444 0 444` and foreign numbers are not detected.
 - IBAN detection covers TR IBANs. `is_valid_iban()` validates most European and Gulf IBANs if you need them in a custom detector.
 - Addresses, dates of birth, licence plates and passport numbers are not detected yet. Contributions are welcome.
@@ -295,7 +308,7 @@ deanonymize(sonuc.text, sonuc.mapping)  # orijinal metin geri gelir
 
 ### Neleri bulur?
 
-- **Kişi adları**: kuruluysa Türkçe NER modeli, değilse yaygın Türkçe isimler sözlüğü ve unvan kuralları (`Sayın`, `Prof. Dr.`, `Bey`, `Hanım`). Ekler korunur: `Ahmet'in` → `[AD]'in`. Türkçe karakter kullanılmadan yazılan isimler de bulunur (`Ayse Yilmaz`).
+- **Kişi adları**: kuruluysa Türkçe NER modeli, değilse yaygın Türkçe isimler sözlüğü ve kurallar: unvanlar (`Sayın`, `Prof. Dr.`, `Bey`, `Hanım`), yaygın soyadları (`Tuvana Korkmaz`) ve bağlam (`Ad Soyad:`, `İmza:`, `ben ...`, `adım ...`). İsim kaçırmamak hızdan önemliyse `turkpii[ner]` kurup `names="both"` kullanın. Ekler korunur: `Ahmet'in` → `[AD]'in`. Türkçe karakter kullanılmadan yazılan isimler de bulunur (`Ayse Yilmaz`).
 - **T.C. Kimlik No**: 11 hane, ilk hane 0 olamaz, 10. ve 11. hane resmi algoritmayla kontrol edilir.
 - **Telefon**: cep (5xx) ve sabit hat; `+90`, `0090`, `0`, parantez, boşluk, nokta ve tire biçimleri. Alan kodu gerçek bir il kodu, operatör kodu, 850 veya 800 olmalıdır.
 - **E-posta** adresleri.

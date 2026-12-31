@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The gazetteer uses the words around a name, so it finds names that are not in
+  its list: after form labels (`Ad Soyad:`, `Adı:`, `İmza:`), when people
+  introduce themselves (`ben ...`, `adım ...`), under `Saygılarımla,` and before
+  `adlı öğrenci`. After `Ad Soyad:` it also finds names typed in lowercase.
+- An unknown capitalised word before a common surname is a name
+  (`Tuvana Korkmaz`). Any surname ending in `-oğlu` counts too.
+- More than 560 given names, among them names that are common in the southeast
+  (`Rojin`, `Zelal`) and new spellings.
+
+### Fixed
+
+- `12 Eylül`, `Orta Asya` and `Bayram` on their own are no longer masked as
+  names.
+
+### Changed
+
+- README: recommends `names="both"` with `turkpii[ner]` when a missed name
+  matters more than speed, and explains that `"auto"` uses the model alone.
+
 ## [0.1.2] - 2026-12-31
 
 ### Added

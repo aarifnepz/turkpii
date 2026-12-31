@@ -11,8 +11,90 @@ def _words(block: str) -> frozenset[str]:
     return frozenset(block.split())
 
 
+#: Given names in common use, from every region and for all ages. Double names
+#: are split. Entries that are far more often another word ("Dünya", "Hava",
+#: "Kuzey") are left out. Please update this list in bulk and do not add names
+#: one by one.
+COMMON_NAMES = _words(
+    """
+    abdulhamid abdulkadir abdulkerim abdullah abdulsamed abdulsamet abdurrahman abdülhamid abdülhamit abdülkadir
+    abuzer açelya ada adar adel adem aden adnan afra afran afranur agah agit ahlas ahmed ahmet ahmethan ahsen
+    aişe akgün akın akif alaaddin alara alaz aleyna ali alican alihan alime alin alina alirıza alişir aliyar
+    aliye almila almina almira alp alparslan alpaslan alpay alper alperen alphan alptekin alptuğ altay alvina
+    alya alyadua amar amara amine ammar anıl aram aras araz arda arden arel arem aren argeş arhan arhat arın
+    arif arife arin arjen arjin arman armanc armanç arslan artun arvan arven arya arzu asaf asel asena asenat
+    asım asil asilhan asiye aslan aslı aslıhan asmin asrın asude asya asyanur ata ataberk atabey atahan atakan
+    atalay ateş atilla atlas avesta avjin avşin avzem ayaz aybala aybars ayberk aybike aybüke aycan ayça aydın
+    ayfer aygül ayhan ayla aylin aylina ayliz aymina aymira aynur ayperi aysel aysima aysu aysun ayşe ayşegül
+    ayşenaz ayşenur aytaç ayten aytuğ ayyüce ayza azad azat azem azer aziz azize azra azranur bade bahar bahoz
+    balım baran barbaros barış barkın barlas bartu barzan basri başak batın batu batuhan batur baturalp baturay
+    baver baybars bayram bedirhan bedran bedriye begüm behram bejna bekir belinay belis beliz benan bengisu
+    bensu benyamin bera berat beray berçem beren berfin berfu beril berin beritan berivan berjin berk berkan
+    berkay berke berkehan berken berkin berna berra berrak berranur berre bertuğ berzan beste betül beyazıt
+    beytullah beyza beyzanur bilal bilge bilgehan birce birgül birhat birkan birsen bora boran botan buğlem
+    buğra buğrahan bulut burak burcu burhan buse bünyamin büşra cahit can canan canberk caner cansu cebrail
+    celal cemal cemil cemile cemre cengiz cengizhan cennet ceren cesur ceyda ceylan ceylin cıvan cihan cihangir
+    cihat civan cumali çağan çağatay çağdaş çağla çağlar çağrı çayan çetin çınar çiğdem çiyager dağhan dalya
+    damla damlanur darvan davut defne deha delal delila demhat demiralp demirhan demsal deniz denizhan deren
+    derinsu derman dersim derviş derya destan deva devin devran devrim dılda dıldar dılgeş dıljin dılvin dicle
+    dijle dijvar dila dilan dilanur dilara dilay dilda dilek dilruba dilşah dilvin diyar doğa doğaç doğan
+    doğukan dolunay doruk dorukhan döndü duha duhan duran durmuş duru duygu dürdane ebrar ebru ebubekir ece ecem
+    ecemsu ecesu ecmel ecre ecrin eda edanur edis ediz efe efecan efehan efkan eflal eflin efna efnan efra
+    efrahim efraim efrayim efrin efsun eftalya eftelya ege egehan egemen ekber ekin ekrem ela elanur elay elçin
+    elif elife elifnaz elifnur elifsu elis elisa elisanur eliz elizan elmas elmira elvan elvin elyesa emel emin
+    emine emir emiray emircan emirhan emrah emre emrullah enbiya ender enes engin ensar enver eray ercan erdal
+    erdem erdoğan eren erhan erkan erol ertuğ ertuğrul erva ervanur eser esil esila esilanur esin eslem eslim
+    eslina esma esmanur esmira esra esranur esrin  eva evra evren evrim eylem eylül eymen eyüp eyyüp ezel
+    ezgi ezmira faden fadıma fadimana fadime faruk fatıma fatih fatime fatma fatmagül fatmana fatmanur fehmi
+    felek ferhat feride feriha ferman ferzan fevzi feyza fırat fidan fikret filiz firdevs fulya furkan gamze
+    giray gizem gökalp gökay gökçe gökçen gökdeniz gökhan gökmen göksu göktuğ göktürk gönül görkem gözde gül
+    gülay gülbahar gülcan gülce gülçiçek gülhan gülistan güllü gülnaz gülnihal gülseren gülsima gülsüm gülşah
+    gülşen gültekin gülten gülüzar güneş gürkan güven habibe hacer hacı hafsa hafsanur hakan hale halid halil
+    halime halis halit hamdi hamdiye hamide hamza hande hanife hanifi hanzade harun hasan hasret hatice havanur
+    havin havva havvanur hayal haydar hayriye hayrunisa hayrunnisa hazal hazan hazar hazel hediye heja hejin
+    helbest helen helin hıdır hızır hicran hidayet hifa hifanur hikmet hilal hira hiranur hivda hividar huriye
+    huzeyfe hülya hüma hümanur hümeyra hürü hüseyin hüsna hüsne ılgaz ılgın ırmak ışıl ibrahim iclal ida idil
+    idris ihsan ikra ikranur ilay ilayda ilbilge ilke ilker ilkim ilknur ilyas imran inanç inci incila incilay
+    ipek irem iremsu irfan isa ishak ismail ismet isra israfil jehat jihat jina jinda jiyan kaan kader kadir
+    kadirhan kadriye kağan kajin kardelen karel karsu karvan kaya kayra kazım kemal kenan kerem kerim kevser
+    kezban keziban kıvanç koray kumru kumsal kutay kutluhan kübra kürşad kürşat lamra lara laren larin lavin
+    lavinya lena levent leya leyal leyan leyla lidya lina lisa liva livanur liya lorin mahir mahmut mahur
+    makbule mansur maral marsel maryam masal masume maşallah medine mehdi mehmet mehmetcan mehmethan melahat
+    melek melih meliha melik melike melikşah melina melis melisa memet menderes menesa menese menessa mercan
+    merdan meriç mert mertcan mervan merve mervenur meryem mesut mete metehan metin meva mevanur mevlüde mevlüt
+    mevlüthan meyra mihra mihrali mihranur mihre mihriban mihrimah mikail mila mina mine minel mira mirac miraç
+    mirali miralp miran miranur miray miraysu mirhan mirhat mirkan mirza mislina mizgin mohammad mohammed muaz
+    muhammed muhammet muharrem muhsin murat muratcan murathan musa musab musap mustafa muzaffer müberra mücahit
+    müjde müzeyyen naciye naki nare narin navin naz nazar nazdar nazenin nazlı nazlıcan nazmiye nefise nehir
+    nergis nergiz nermin neslihan nesrin neşe neva neval nevin nevra nevriye nevzat nida nihal nihan nihat nil
+    nilay nilda nilsu nilüfer nimet nisa nisanur noyan nudem nuh nujin nur nuran nuray nurcan nurefşan nurettin
+    nurgül nuri nuriye nurjin nursena nursima nurullah oğuz oğuzhan okan omar onur orhan osman oylum ozan ökkeş
+    ömer ömür öykü özcan özge özgür özkan özlem öznur pakize pamir parla pars pelin pelinsu pera perjin pervin
+    pınar piraye polat poyraz pusat rabia rabiya rafet rahaf rahim rahime raman ramazan rana raperin ravza
+    ravzanur raziye recep remzi remziye renas rengin resul reşit reyhan reyyan rezan rıdvan rıza rızgar robin
+    rodin rohat rojarya rojbin rojda rojevin rojger rojhat rojin rojnam rojvan rona ronahi roni ronida ronya
+    roza rozerin rubar rugayye rugeş rugeyye ruhat ruheyv ruken rukiye rumet rumeysa rümeysa rüstem rüveyda rüya
+    rüzgar saadet sadık safiye sahra said sakine salih saliha salim samet sametcan sami sancar sara sare sarp
+    sarya satı satılmış sati satiye savaş saygın sebiha seda sedanur sedat sefa seher selahattin selen selim
+    selin selma selman selver sema semanur semih semiha semra sena senanur sencer senem serap seray sercan
+    serdar serhan serhat serkan serpil serra servan servet setayesh sevda sevde sevgi sevim seyfullah seyit
+    seyithan seymen seyran sezen sıla sıraç sırma sibel sidar sidat sidra sima simanur simay sinan sinem sipan
+    sirac siraç solin soner songül su suat sude sudenaz sultan suna süleyman sümeyra sümeyya sümeyye süreyya
+    şaban şahin şehmus şenel şeref şerife şervan şerzan şeval şevin şevket şevval şeyhmus şeyma şifa şilan şimal
+    şirin şiyar şuayip şura şükran şükrü taha tahir tahsin tala talha tamer tanem tarık taylan teoman timuçin
+    timur tomris toprak tuana tuba tufan tuğba tuğberk tuğçe tuğra tuğrul tuğsem tuğtekin tuna tunahan tunç
+    turab turan turgut turna türkan ubeyde ubeydullah ufuk uğur uğurcan ulaş umahan umay umeyr ummahan umut
+    umutcan uras uraz utku uygar  ülkü ümit ümmü ümmügülsüm ümmühan ümran ünzüle üveys vedat vefa veli vera
+    veysel veysi viyan volkan yade yağız yağızalp yağızhan yağmur yahya yakup yalın yamaç yaman yankı yaprak
+    yaren yasemin yaser yasin yasir yasmin yaşar yavuz yekta yıldız yılmaz yiğit yiğitalp yiğitcan yiğithan
+    yousef yunus yusra yusuf yusufali yusufcan yuşa yuzarsif yücel yüksel yüsra zafer zahide zahra zana zanyar
+    zehra zehranur zekeriya zeki zekiye zelal zeliha zerda zeren zerin zerrin zerya zeyd zeyneb zeynep zeynepsu
+    zınar zilan zişan ziya zozan zübeyde zühre zülal züleyha zümra zümranur zümrüt
+    """
+)
+
 #: Common Turkish given names (male and female).
-FIRST_NAMES = _words(
+FIRST_NAMES = COMMON_NAMES | _words(
     """
     abdullah abdulkadir abdurrahman adem adil adnan ahmet akif akın ali alican alp
     alper alparslan anıl arda arif aslan atakan atilla aydın ayhan aykut baha
@@ -130,18 +212,25 @@ AMBIGUOUS_NAMES = _words(
     inci iskender kardelen kıvılcım kıymet mazlum mercan meriç miraç müjde nimet olgun
     ömür öner özen özgül özgün poyraz rüya rüzgar seçkin servet simge şafak şeref
     şirin talip tufan tugay tuğra tuna tunç ulaş uygar ülkü yaprak yıldırım yonca
+
+    afra aram arslan asil asrın asya ateş atlas avesta ayaz azad azat bade batın bayram beste beyazıt boran
+    botan bulut cesur derman dersim destan deva dolunay elmas eser eylem eylül felek hayal hazan hediye helen
+    hızır inanç kaya kumru kumsal lara lidya mahur masal maşallah medine menderes musap nare narin nazar nil
+    oylum parla pera rengin reşit sahra satılmış saygın şifa şimal şura tanem toprak turna ege vefa yalın yaman
+    yankı zümrüt
     """
 )
 
 #: Names that turn into another everyday word when typed without Turkish
 #: letters ("Aslı" -> "asli", essential; "Ilgın" -> "ilgin", your interest).
 #: Typed that way they need a surname or a title too.
-ASCII_AMBIGUOUS_NAMES = _words("aslı ılgın ogün")
+ASCII_AMBIGUOUS_NAMES = _words("aslı ılgın ogün alişir")
 
 #: Words that often follow an ambiguous name used as a common word ("Çağrı
 #: Merkezi", "Güneş Enerjisi"). They do not count as its surname.
 NOT_SURNAMES = _words(
     """
+    pazartesi salı çarşamba perşembe cuma cumartesi pazar ayı
     ağacı bilimi burnu çağı çeki dalgası denizi dergisi enerjisi felsefesi fiyatı
     gazetesi gölü günü haritası hattı hızı ittifakı kandili kargo kartı kaydı kaza
     kebabı kebap merkezi nehri numarası paketi paneli parsel saati santrali sayısı
@@ -213,5 +302,89 @@ PLACE_NAMES = _words(
     sivas şanlıurfa şırnak tekirdağ tokat trabzon tunceli uşak van yalova yozgat
     zonguldak türkiye almanya avrupa kadıköy beşiktaş üsküdar şişli
     bakırköy eminönü karaköy taksim
+    """
+)
+
+#: Words that are not names even after ``ben``, ``adım`` or ``Ad Soyad:``.
+NOT_NAMES = _words(
+    """
+    alman amerikalı arap atatürkçü azeri ermeni fenerbahçe fenerbahçeli fransız
+    galatasaray galatasaraylı hristiyan ingiliz italyan japon kürt müslüman
+    osmanlı rum rus türk türkmen yahudi yunan
+    almanca arapça azerice bulgarca farsça fransızca ingilizce ispanyolca italyanca
+    japonca kürtçe rusça türkçe yunanca
+    allah avrupalı bilinmiyor belirtilmemiş boş gizli girilmemiş hayır evet yok yoktur
+    zorunlu zorunludur anonim misafir test ad adı soyad soyadı isim ismi soyisim soyismi
+
+    bilgi işlem insan kaynakları müşteri hizmetleri destek ekip ekibi birimi departmanı
+    ofisi yönetim yönetimi satış pazarlama muhasebe personel öğrenci işleri servisi
+    """
+)
+
+#: Words that end the value of a form field written in lowercase
+#: ("ad soyad: ahmet yılmaz tel: ...").
+FIELD_WORDS = _words(
+    """
+    tc tckn kimlik tel telefon gsm cep mail eposta mesaj adres doğum tarih tarihi
+    öğrenci numara numarası no iban bölüm fakülte sınıf yaş cinsiyet şehir il ilçe
+    """
+)
+
+#: Common Turkish surnames. A capitalised word that is not a known given name
+#: still counts as one before a word from this list ("Tuvana Korkmaz").
+#: Surnames that are very common words ("Güzel", "Büyük", "Doğru") or places are
+#: left out.
+SURNAMES = _words(
+    """
+    acar açıkgöz akbaş akdoğan akın akkaya akkuş aksoy aksu aktaş aktürk akyol
+    alagöz alkan altan altınsoy altun aras arıkan arslan aslan ataş avcı avşar
+    aydemir aydın babat balcı balkaya baran batur bayraktar bektaş beştaş bilgin
+    bilici bolat bostancı bozan bozkurt bulut canpolat cengiz ceylan coşkun
+    çağlar çakır çakmaz çelebi çelik çetin çetinkaya çiftçi çolak demir demiralay
+    demircan demirci demirel dereli doğan dönmez durmaz durmuş dursun dündar ediş
+    eker ekici ekinci encu eraslan erdem erdoğan erkan erkmen eroğlu erol ertaş
+    fidan gökçe gökmen gültekin güngör gürbüz gürdal ilhan kandemir kaplan kara
+    karabulut karaca karaçöl karadağ karadaş karagöz karahasan karakaş karakaya
+    karakoç karakuş karataş karayiğit kardaş kaya kazdal keleş kılıç kılınç
+    kızılboğa kızıltaş koç koçak korkmaz koyuncu köksal kurt memiş meral meriç
+    morkoç oğuz öcal öksüz ökten ölmez özbek özcan özçelik özdemir özer özkan özmen
+    öztürk polat sarıkaya sevim sezgin sönmez subaşı şahan şahin şanverdi şen
+    şentürk şimşek tarhan taşdemir tekin tosun tunç turan türkmenoğlu türüt uçar
+    uslu ustabaş uysal ünal ünüvar üstünsoy vargün varol vural yalçın yaman yavuz
+    yerlikaya yeşilyurt yıldırım yıldız yılmaz yiğit yücel yüksel zeyrek
+    """
+)
+
+#: Capitalised words that are often followed by a surname but are not a given
+#: name: sentence openers and roles ("Başbakan Yılmaz", "Dün Korkmaz geldi").
+NOT_BEFORE_SURNAME = _words(
+    """
+    acaba aferin ah ama ancak artık asıl ayrıca aynı bana bazen bazı belki ben bence benim bile bir biz bizim bu
+    bugün bunun burada burası bütün çok çünkü daha dedi demek dün eğer elbette en eski evet ey fakat gerçek gerçekten
+    geçen gene hangi hani hâlâ hâlbuki hatta haydi hem hemen hep her herkes hey hiç hiçbir için ile ilk ise işte kim
+    kimse lakin meğer merhaba mesela nasıl ne neden nerede neyse niye o ona onlar onun orada oysa önce ötesi peki sana
+    sanki selam sen senin sizin siz son sonra sonunda şimdi şu şöyle tabii tam teşekkürler tüm üstelik ve veya ya yani
+    yarın yeni yine yoksa zaten yalnız sadece hakeza özellikle nitekim ses
+
+    adım ismim soyadım
+
+    büyük küçük güzel eski uzun kısa genç yaşlı koca doğru temiz yeşil sarı gri mor ağır hafif sıcak soğuk ilahi
+    ana anne baba dede nine teyze amca dayı hala kardeş çocuk kadın adam bey genel milli ulusal siyah beyaz kırmızı
+    mavi altın kuzey güney doğu batı orta alt üst iç dış yüksek alçak uluslararası paslanmaz kutup kuyruklu
+
+    albay amiral bakan bakanı bakanımız başbakan başkan başkanı başkomutan belediye binbaşı büyükelçi cumhurbaşkanı
+    danışman devlet eğitmen gazeteci general hakem hâkim hasta kaleci kaptan komutan milletvekili misafir müfettiş
+    müftü müftüsü müşteri oyuncu öğrenci personel polis rehber sanatçı sanık savcı sekreter sekreteri senatör sunucu
+    başkanvekili başsavcı başsavcısı direktör direktörü doktoru konsolos kulüp müdürü pilot
+    sekreterliği üyesi yardımcısı
+    şair şarkıcı tanık teğmen üsteğmen vali valisi veli yazar yarbay yönetici yönetmen yüzbaşı
+    """
+)
+
+#: Company words. "Ereğli Demir Çelik Sanayi" is not a person.
+COMPANY_WORDS = _words(
+    """
+    ajansı aş ayakkabı fabrikası fabrikaları gıda grubu inşaat kağıt lojistik market mobilya otel oteli petrol
+    pastanesi restoran sanayi sanayii spor tekstil ticaret turizm yayınevi yayınları
     """
 )
