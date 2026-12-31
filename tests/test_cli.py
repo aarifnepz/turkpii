@@ -1,5 +1,8 @@
 import io
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 
@@ -18,6 +21,33 @@ def test_stdin_to_stdout(monkeypatch, capsys):
     code, out = run(["--names", "gazetteer"], f"Ahmet Yılmaz TC {TCKN_A}", monkeypatch, capsys)
     assert code == 0
     assert out == "[AD] TC [TCKN]"
+
+
+def run_piped(argv, data):
+    """Run the real CLI with bytes on stdin and a Windows style (non UTF-8) locale."""
+    env = {**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1254"}
+    cmd = [sys.executable, "-m", "turkpii", "--names", "gazetteer", *argv]
+    return subprocess.run(cmd, input=data, capture_output=True, env=env, timeout=60)
+
+
+def test_piped_text_is_utf8_whatever_the_locale():
+    proc = run_piped([], f"Ahmet Yılmaz aradı, TC {TCKN_A}".encode())
+    assert proc.returncode == 0
+    assert proc.stdout.decode("utf-8") == "[AD] aradı, TC [TCKN]"
+
+
+def test_encoding_option_applies_to_piped_text():
+    proc = run_piped(["--encoding", "cp857"], "Ahmet Yılmaz aradı".encode("cp857"))
+    assert proc.returncode == 0
+    assert proc.stdout.decode("cp857") == "[AD] aradı"
+
+
+def test_input_in_the_wrong_encoding_is_an_error():
+    proc = run_piped([], "Ahmet Yılmaz aradı".encode("cp1254"))
+    assert proc.returncode == 2
+    assert proc.stdout == b""
+    assert b"--encoding" in proc.stderr
+    assert b"Ahmet" not in proc.stderr
 
 
 def test_files(tmp_path, monkeypatch, capsys):

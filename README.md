@@ -12,7 +12,7 @@
 - **Validated, not just pattern-matched**: TCKN checksum, IBAN mod-97, real Turkish area codes. Fewer false positives on order numbers and dates.
 - **Built for LLM pipelines**: consistent pseudonyms (`[AD_1]`, `[AD_2]`) and a mapping to put the original values back after the model answers.
 - **Turkish-aware**: `İ/ı` casing, titles (`Sayın`, `Prof. Dr.`), honorifics (`Bey`, `Hanım`) and case suffixes (`Ahmet'in` → `[AD]'in`).
-- Typed (`py.typed`), tested, Python 3.9+.
+- Typed (`py.typed`), tested, Python 3.10+.
 
 > Türkçe açıklama için [aşağıya](#türkçe) bakın.
 
@@ -77,7 +77,7 @@ answer = call_your_llm(masked.text)          # the model never sees the real val
 reply = deanonymize(answer, masked.mapping)  # put them back for the user
 ```
 
-See [`examples/llm_roundtrip.py`](examples/llm_roundtrip.py) and [`examples/fastapi_app.py`](examples/fastapi_app.py).
+See [`examples/llm_roundtrip.py`](https://github.com/aarifnepz/turkpii/blob/main/examples/llm_roundtrip.py) and [`examples/fastapi_app.py`](https://github.com/aarifnepz/turkpii/blob/main/examples/fastapi_app.py).
 
 ### Mask styles
 
@@ -220,6 +220,10 @@ turkpii input.txt --allow-domain example.edu.tr --phone-kinds mobile --tckn-chec
 
 `python -m turkpii` works too. Run `turkpii --help` for all options.
 
+Files and piped text are read as UTF-8. Use `--encoding` for anything else.
+
+> **Windows PowerShell 5.1** replaces letters like `ı` and `ş` with `?` before piped text reaches turkpii, so names can be missed. Pass a file instead, or run `$OutputEncoding = [System.Text.UTF8Encoding]::new($false)` first.
+
 ## Limits
 
 - No detector is perfect. Always review the output before you rely on it for compliance (KVKK, GDPR).
@@ -245,11 +249,11 @@ pip install -e ".[ner,dev]"
 TURKPII_RUN_NER=1 pytest -m ner
 ```
 
-All test data is made up. Valid TCKNs and IBANs in tests are generated from the checksum rules and do not belong to anyone. Please keep it that way. See [CONTRIBUTING.md](CONTRIBUTING.md).
+All test data is made up. Valid TCKNs and IBANs in tests are generated from the checksum rules and do not belong to anyone. Please keep it that way. See [CONTRIBUTING.md](https://github.com/aarifnepz/turkpii/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/aarifnepz/turkpii/blob/main/LICENSE)
 
 ---
 
@@ -299,6 +303,8 @@ Kurumun herkese açık e-posta ve telefonlarını maskelememek için `Allowlist(
 echo "Ahmet Yılmaz, TC 10000000146" | turkpii
 turkpii girdi.txt -o cikti.txt --style pseudonym
 ```
+
+> **Windows PowerShell 5.1**, komuta aktarılan metindeki `ı` ve `ş` gibi harfleri `?` yapar ve isimler gözden kaçabilir. Bunun yerine dosya verin ya da önce `$OutputEncoding = [System.Text.UTF8Encoding]::new($false)` komutunu çalıştırın.
 
 ### Uyarı
 

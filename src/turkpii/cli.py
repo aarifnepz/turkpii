@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, TextIO
 
 from . import __version__
 from .allowlist import Allowlist
@@ -83,9 +84,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--allow-phone", action="append", default=[], metavar="NUMBER", help="never mask this number")
     parser.add_argument("--json", action="store_true", help="print text, entities and mapping as JSON")
     parser.add_argument("--detect", action="store_true", help="only list the entities found, as JSON")
-    parser.add_argument("--encoding", default="utf-8", help="file encoding (default: utf-8)")
+    parser.add_argument("--encoding", default="utf-8", help="encoding of files and piped text (default: utf-8)")
     parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     return parser
+
+
+def _use_encoding(stream: TextIO, encoding: str) -> None:
+    """Make a piped or redirected standard stream use ``encoding``.
+
+    Python picks the locale's encoding for pipes, which on Windows is usually
+    not UTF-8. ``Yılmaz`` then arrives garbled and is not masked. Terminals
+    already handle Unicode, so they are left alone.
+    """
+    if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+        stream.reconfigure(encoding=encoding, errors="strict")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -109,11 +121,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except (MissingDependencyError, ValueError) as exc:
         parser.error(str(exc))
 
-    if args.input == "-":
-        text = sys.stdin.read()
-    else:
-        with open(args.input, encoding=args.encoding) as fh:
-            text = fh.read()
+    try:
+        if args.input == "-":
+            _use_encoding(sys.stdin, args.encoding)
+            text = sys.stdin.read()
+        else:
+            with open(args.input, encoding=args.encoding) as fh:
+                text = fh.read()
+    except UnicodeDecodeError:
+        parser.error(f"input is not valid {args.encoding}; set the right encoding with --encoding")
 
     if args.detect:
         output = json.dumps([e.to_dict() for e in anonymizer.detect(text)], ensure_ascii=False, indent=2) + "\n"
@@ -125,6 +141,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             output = result.text
 
     if args.output == "-":
+        _use_encoding(sys.stdout, args.encoding)
         sys.stdout.write(output)
     else:
         with open(args.output, "w", encoding=args.encoding) as fh:

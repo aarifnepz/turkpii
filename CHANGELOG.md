@@ -6,7 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-15
+### Fixed
+
+- The command line tool now reads and writes piped text as UTF-8 on every
+  system. On Windows it used the system encoding, so names with Turkish letters
+  could stay partly visible (`Ahmet Yılmaz` became `[AD] Yılmaz`).
+- `--encoding` now also applies to piped text, and input that does not match the
+  encoding is reported as an error.
+- README: Python version (3.10+) and links that did not work on PyPI.
+
+## [0.1.0] - 2026-12-31
 
 ### Added
 

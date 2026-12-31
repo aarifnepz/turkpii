@@ -18,7 +18,7 @@ ruff check . && ruff format --check .
 mypy
 ```
 
-CI runs the same commands on Python 3.9 to 3.13.
+CI runs the same commands on Python 3.10 to 3.13.
 
 ## Test data: made up only
 
