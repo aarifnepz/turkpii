@@ -4,7 +4,7 @@
 
 ![Demo: a Turkish message whose name, T.C. Kimlik number, phone number, e-mail and IBAN are replaced with placeholders, then a round trip through a language model that puts the real values back](https://raw.githubusercontent.com/aarifnepz/turkpii/main/docs/assets/demo.gif)
 
-[Watch the demo as a video](https://github.com/aarifnepz/turkpii/blob/main/docs/assets/demo.mp4) (21 seconds, no sound)
+[Download the demo as an MP4](https://github.com/aarifnepz/turkpii/raw/main/docs/assets/demo.mp4) (21 seconds, no sound)
 
 ```python
 >>> from turkpii import anonymize
